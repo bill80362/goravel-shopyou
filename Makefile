@@ -12,6 +12,16 @@ env:
 
 up: env
 	$(COMPOSE) up -d --build
+	@attempt=0; \
+	until $(COMPOSE) exec -T app bash -c 'exec 3<>/dev/tcp/127.0.0.1/3000; printf "GET /health HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3; grep -q "200 OK" <&3' >/dev/null 2>&1; do \
+		attempt=$$((attempt + 1)); \
+		if [ $$attempt -ge 180 ]; then \
+			$(COMPOSE) logs --tail=100 app; \
+			echo "Application did not become healthy within 3 minutes" >&2; \
+			exit 1; \
+		fi; \
+		sleep 1; \
+	done
 
 down:
 	$(COMPOSE) down

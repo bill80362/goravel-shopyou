@@ -4,7 +4,7 @@ services:
       context: .
       dockerfile: Dockerfile
       target: development
-    command: ["go", "run", "."]
+    command: ["/out/shopyou"]
     environment:
       APP_NAME: ${APP_NAME:-ShopYou}
       APP_ENV: ${APP_ENV:-local}

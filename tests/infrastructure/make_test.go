@@ -36,6 +36,8 @@ func TestMakeTargets(t *testing.T) {
 	require.Contains(t, makefile, "gofmt")
 	require.Contains(t, makefile, "golangci-lint:v2.16.0")
 	require.Contains(t, makefile, "CONFIRM_RESET=reset-all-data")
+	require.Contains(t, targetRecipe(makefile, "up"), "/health")
+	require.Contains(t, targetRecipe(makefile, "up"), "200 OK")
 
 	destructive := []string{"down -v", "--volumes", "rm -f -v"}
 	for _, target := range targets {

@@ -16,6 +16,7 @@ type composeFile struct {
 type composeService struct {
 	Image       string                 `yaml:"image"`
 	Build       composeBuild           `yaml:"build"`
+	Command     []string               `yaml:"command"`
 	DependsOn   map[string]dependsOn   `yaml:"depends_on"`
 	Volumes     []string               `yaml:"volumes"`
 	Environment map[string]interface{} `yaml:"environment"`
@@ -49,6 +50,8 @@ func TestComposeContract(t *testing.T) {
 	app := compose.Services["app"]
 	require.Equal(t, ".", app.Build.Context)
 	require.Equal(t, "Dockerfile", app.Build.Dockerfile)
+	require.Equal(t, "development", app.Build.Target)
+	require.Equal(t, []string{"/out/shopyou"}, app.Command)
 	require.Contains(t, app.DependsOn, "mariadb")
 	require.Equal(t, "service_healthy", app.DependsOn["mariadb"].Condition)
 	require.Contains(t, app.DependsOn, "mariadb-test")
