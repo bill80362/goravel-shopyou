@@ -1,20 +1,29 @@
-FROM golang:alpine AS builder
+FROM golang:1.26.12 AS build
 
-ENV GO111MODULE=on \
-    CGO_ENABLED=0
+ENV PATH="/usr/local/go/bin:${PATH}" \
+    CGO_ENABLED=0 \
+    GO111MODULE=on
 
-WORKDIR /build
+WORKDIR /app
+
+COPY go.mod go.sum ./
+RUN go mod download
+
 COPY . .
-RUN go mod tidy
-RUN go build --ldflags "-s -w -extldflags -static" -o main .
+RUN go build -trimpath -ldflags "-s -w" -o /out/shopyou .
 
-FROM alpine:latest
+FROM build AS development
 
-WORKDIR /www
+CMD ["go", "run", "."]
 
-COPY --from=builder /build/main /www/
-COPY --from=builder /build/.env /www/.env
-COPY --from=builder /build/public/ /www/public/
-COPY --from=builder /build/resources/ /www/resources/
+FROM alpine:3.21 AS runtime
 
-ENTRYPOINT ["/www/main"]
+RUN apk add --no-cache ca-certificates tzdata
+
+WORKDIR /app
+
+COPY --from=build /out/shopyou /app/shopyou
+COPY public /app/public
+COPY resources /app/resources
+
+ENTRYPOINT ["/app/shopyou"]
