@@ -1,0 +1,27 @@
+name: Verification
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - "feat/**"
+
+env:
+  GO_VERSION: "1.26.12"
+  GOLANGCI_LINT_VERSION: "v2.16.0"
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Verify formatting
+        run: |
+          make fmt
+          git diff --exit-code
+      - name: Run tests
+        run: make test
+      - name: Run lint
+        run: make lint

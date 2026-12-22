@@ -34,7 +34,7 @@ lint:
 	docker run --rm -v "$(CURDIR):/app" -w /app golangci/golangci-lint:v2.16.0 golangci-lint run
 
 fmt:
-	$(COMPOSE) run --rm app sh -lc 'find app bootstrap config database routes tests -name "*.go" -print0 | xargs -0 gofmt -w'
+	$(COMPOSE) run --rm app sh -c 'find app bootstrap config database routes tests -name "*.go" -print0 | xargs -0 gofmt -w'
 
 shell: env
 	$(COMPOSE) run --rm app /bin/sh
