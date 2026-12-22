@@ -11,7 +11,7 @@ ShopYou 是以 Goravel 開發的購物車網站，目標是提供完整的商品
 - 使用繁體中文與新台幣（TWD）。
 - 後台與前台採用不同介面，但共用同一套業務領域與資料模型。
 - 未來可透過 GitHub Actions 部署至 Google Cloud Run。
-- 每個租戶未來使用獨立的 Cloud Run、Cloud SQL 與環境變數設定。
+- 每個租戶使用獨立的 Cloud Run 服務與環境變數設定；資料庫初期共用一台自架 MariaDB VM、每租戶一個 database，未來可逐租戶搬移至獨立 VM 或 Cloud SQL。
 
 ## 目前狀態
 
@@ -57,6 +57,7 @@ ShopYou 是以 Goravel 開發的購物車網站，目標是提供完整的商品
 - 上列付款與物流方式為第一版串接目標；實際可啟用項目以綠界支援能力與系統已完成串接者為準，若綠界不支援某項，需記錄並調整範圍，後台不得列出未串接功能。
 - 運費、免運門檻與貨到付款上限依物流方式分別由後台設定，系統需提供預設值供管理員調整；免運以折扣後商品小計達門檻為準，訂單需保存結帳當下的運費設定快照。
 - 運費預設值：超商取貨／取貨付款 NT$60、滿 NT$1,000 免運；宅配／宅配貨到付款 NT$120、滿 NT$1,500 免運；貨到付款上限 NT$20,000，實際仍以綠界限制為準。
+- 離島配送：宅配離島（澎湖、金門、馬祖、蘭嶼、綠島等）加收運費，後台依縣市設定、預設加 NT$100，結帳依收件地址自動套用並保存快照；免運門檻照算，但離島加收部分不免運。超商取貨依綠界實際支援的離島門市開放。後台可關閉離島配送，關閉時結帳選離島地址提示不配送。後台改地址跨本島／離島時，需人工確認補差額或取消重下。
 - 管理權限：第一版只支援單一超級管理員。
 
 ### 前台功能
@@ -67,7 +68,12 @@ ShopYou 是以 Goravel 開發的購物車網站，目標是提供完整的商品
 - Email 未驗證的會員可登入、瀏覽與使用購物車，但結帳前必須完成 Email 驗證；LINE 登入未取得 Email 時，結帳前須補填 Email 並完成驗證，驗證通過後綁定該會員帳號。
 - 已驗證 Email 全站唯一；LINE 登入取得的 Email 若與既有帳號相同，須完成該 Email 驗證後才可綁定合併，不得僅憑 LINE 回傳的 Email 直接合併帳號，避免冒用。
 - 會員帳號支援停用與重啟；停用後不得登入或建立新訂單，但歷史訂單不刪除。
+- 會員刪除帳號：會員可於會員中心提出刪除申請（需重新輸入密碼確認），或聯絡客服由後台處理。有進行中訂單、退貨或未結案退款時不可刪除，須待全部結案後才能申請；紅利餘額於刪除時作廢，申請頁需事先提示。刪除後帳號停用不可登入，姓名、電話、Email 與地址匿名化，Email 釋出可重新註冊（視為新會員，不連結歷史訂單）；訂單、發票、退款與帳本依保存年限以匿名化形式保留。
 - 支援 Email 密碼重設；重設連結需設定期限、單次使用，重設成功後原連結失效。
+- 會員註冊與 Email 登入整合 Google reCAPTCHA v3（自動偵測、無互動挑戰）：前端以 action（`register`／`login`）取得 token，後端向 Google 驗證並取得 0.0～1.0 分數，分數低於門檻即拒絕該次註冊／登入並提示稍後再試。LINE 登入走 OAuth 跳轉，不套用 reCAPTCHA。
+- reCAPTCHA v3 屬於付費模組：先經模組設定授權啟用（收費後由系統供應方 key 入 `.env` 密碼開啟），未授權時前台不載入、後端不驗證，商家不能自行開啟。授權後，商家在系統設定調整功能開關與嚴謹度分數門檻：註冊與登入可分別開關、分別設定門檻（功能開關預設關閉、門檻預設 0.5，範圍 0.0～1.0，數字越高越嚴格）；調整需記錄操作者與時間。Site Key 可公開於前端，Secret Key 只存 `.env`／Secret Manager；未設定金鑰時功能開關不可開啟、後台顯示未設定。
+- 註冊與登入頻率限制（基本防濫用，不列付費模組）：同 IP 註冊每小時最多 5 次；Email 驗證信重送間隔至少 60 秒、同一帳號每日最多 5 次；會員登入連續失敗 10 次暫時鎖定 15 分鐘（以帳號＋IP 計算，登入成功後清除失敗計數），鎖定期間提示稍後再試、不洩漏帳號是否存在。限制數值為預設值，後台系統設定可調整。
+- reCAPTCHA 驗證結果需記錄 action、分數、通過／拒絕與時間（不記錄密碼），供商家依誤擋情況調整門檻；token 缺失或驗證失敗一律拒絕，Google 驗證服務逾時／無法連線時暫時放行並告警，避免 Google 故障導致全站無法註冊登入。
 - 個人資料與密碼管理。
 - 會員可管理多筆常用地址並設定一筆預設地址；結帳可選擇或修改，不改寫歷史訂單。
 - 會員可查看目前等級與適用的折扣百分比。
@@ -113,7 +119,7 @@ ShopYou 是以 Goravel 開發的購物車網站，目標是提供完整的商品
   - 物流（多選，可同時啟用多項）：綠界超商取貨、綠界超商取貨付款、綠界宅配、綠界宅配貨到付款、宅配不串接。超商取貨與取貨付款分開授權；宅配不串接表示不呼叫物流 API，由商家自行出貨、後台手動填寫物流商與追蹤單號並標記到貨。
   - 發票（單選，只能選一項）：發票不串接、串接綠界電子發票。發票不串接時採手動登錄或依法免開立；串接綠界時由系統自動開立、作廢與折讓。
   - 通知（多選，可同時啟用多項）：Email、SMS、LINE、站內通知，每種通知方式分開授權。
-  - 其他付費模組（各一個開關）：優惠活動、紅利／會員等級、CMS、匯出報表、SEO／追蹤。
+  - 其他付費模組（各一個開關）：優惠活動、紅利／會員等級、CMS、匯出報表、SEO／追蹤、reCAPTCHA v3（註冊／登入自動偵測，授權後商家再於系統設定開關與調整分數門檻）。
 - 基本功能不列入付費模組：商品、分類、SKU／庫存、會員、購物車、訂單、後台管理與系統設定。
 - MCP 服務是第一版必備的免費標配，不列入付費模組、不另收費；但每個付費模組的開關同時控制該模組的 Web 功能與 MCP 工具：模組授權啟用且商家功能開關開啟時，Web 與 MCP 同時可用；模組未授權、停用或功能開關關閉時，對應 MCP 工具不得出現在工具清單、已授權的 AI 呼叫也必須拒絕，不得用 MCP 繞過模組開關。基本功能的 MCP 工具（商品、分類、SKU／庫存、訂單查詢等）隨基本功能提供。
 - 會員查詢。
@@ -206,6 +212,8 @@ ShopYou 是以 Goravel 開發的購物車網站，目標是提供完整的商品
 - MCP 是第一版必備的免費標配，與網站走同一個 Goravel web 服務、同一個網域，不另開網域或獨立服務：MCP endpoint 為 `https://{商店網域}/mcp`，OAuth 授權伺服器也由同一服務提供（`/.well-known/oauth-protected-resource`、`/.well-known/oauth-authorization-server`、`/oauth/authorize`、`/oauth/token`）。
 - 第一版只支援後台管理員：管理員在 AI 工具（Claude、ChatGPT、Cursor 等）貼上商店的 `/mcp` 網址，AI 自動發現授權入口並跳轉後台登入，管理員確認 scope 後同意授權；會員帳號不能授權 MCP，會員相關 MCP 未來再提案。
 - 授權採 OAuth 2.1 authorization code flow＋PKCE（S256）；access token 綁定本站 `/mcp`（resource indicator），不能拿去其他商店使用。後台可查看已授權的 AI client、scope 與最後使用時間，並可隨時撤銷，撤銷後 token 立即失效。
+- AI client 註冊支援 Dynamic Client Registration：AI 工具貼上 `/mcp` 網址後自動註冊，管理員在同意頁確認 client 名稱與申請 scope 後才授權，註冊端點需加頻率限制避免被灌爆；不支援自動註冊的工具，後台可手動建立 client 備援。Public client 一律 PKCE、redirect URI 精確比對。
+- Token 有效期：access token 1 小時，refresh token 30 天且每次使用輪替（舊的立即失效）；後台撤銷授權時 access／refresh token 一併失效。
 - Scope 分開授權、預設最小權限：例如 `products:read`、`products:write`、`inventory:write`、`orders:read`；寫入類 scope 必須由管理員在同意頁另外勾選，不得預設全開。
 - MCP 工具與模組開關連動（見後台功能模組設定）：基本功能工具（商品、分類、SKU／庫存、訂單查詢等）隨基本功能提供；付費模組的工具只在該模組授權啟用且商家功能開關開啟時才出現並可呼叫，模組一關，Web 與 MCP 同時停用。後續每個模組提案實作時，須同時註冊該模組的 MCP 工具。
 - 大量商品更新由 AI 透過 MCP 執行，例如批次更新 SKU 售價、庫存、上下架：寫入工具支援 `dry_run` 先驗證並回傳預覽與錯誤明細，確認後才正式套用；單批筆數設上限（初步評估 500 筆），並要求冪等鍵，避免 AI 重送造成重複調整庫存。
@@ -229,7 +237,7 @@ ShopYou 是以 Goravel 開發的購物車網站，目標是提供完整的商品
 - 前台 SPA 架構。
 - 共享資料庫、多租戶以 `tenant_id` 隔離。
 - POS、門市會員或線下庫存整合。
-- 商品評論、願望清單、進階報表與自行定義數據分析。
+- 商品評價／評論、收藏／願望清單、到貨通知、預購、進階報表與自行定義數據分析；第一版先完成交易主線，之後逐項提案，需要時再評估是否列付費模組。
 - 部分商品退貨或跨出貨批次合併退貨申請；退貨只能以單次出貨批次為單位整批申請。
 - 會員用 MCP：第一版 MCP 只支援後台管理員授權 AI 串接，會員相關 MCP 未來再另行提案。
 - 商品 CSV／Excel 大量匯入（包含價格／庫存批次更新與完整商品匯入）；大量商品更新一律由 AI 透過 MCP 執行，後台逐筆維護。台灣地址資料 CSV 匯入與報表匯出不在此限。
@@ -248,18 +256,19 @@ ShopYou 是以 Goravel 開發的購物車網站，目標是提供完整的商品
 
 ### 核心
 
-- 語言：Go。
-- Web 框架：Goravel。
-- 資料庫：MySQL。
-- 部署：Google Cloud Run。
-- 資料庫服務：Google Cloud SQL for MySQL。
+- 語言：Go 1.26.12 建置（2026-12-22 定版；Goravel 1.18 官方對應 Go 1.25，`go.mod` 的 `go` 指令維持框架要求，升級 Go／Goravel 走大更新提案，Goravel 1.19 出版後再一起升）。
+- Web 框架：Goravel v1.18.1（`go.mod` 鎖版）。
+- 資料庫：MariaDB 11.4 LTS（支援至 2029-05-29），初期預算考量自架於 Google Compute Engine VM（`asia-east1`，初步評估 e2-small 起），不使用 Cloud SQL；本機 Docker 使用 `mariadb:11.4` 與正式一致。
+- Goravel 官方僅支援 MySQL、無 MariaDB 專屬驅動，第一版以 `goravel/mysql` 驅動連 MariaDB，屬非官方支援組合；`init-goravel-project` 必須驗證 Migration、JSON 欄位、佇列／Session 表與交易行為，驗證不過需回頭評估改回 MySQL。
+- 部署：Google Cloud Run（每租戶獨立服務）。
 - CI/CD：GitHub Actions。
-- 第一版不使用 Redis：佇列、快取與 Session 都走 MySQL 資料庫，本機 Docker Compose 與 Cloud Run 都不包 Redis sidecar；未來真的需要共用快取或高效能佇列，再以獨立提案評估 Memorystore for Redis。
+- 程式碼格式與 lint：gofmt＋golangci-lint v2.16.0，版本鎖在 CI 與 Makefile，本機與 CI 同版。
+- 第一版不使用 Redis：佇列、快取與 Session 都走 MariaDB 資料庫，本機 Docker Compose 與 Cloud Run 都不包 Redis sidecar；未來真的需要共用快取或高效能佇列，再以獨立提案評估 Memorystore for Redis。
 - 背景工作第一版採簡單作法：工作寫入資料庫 `jobs` 表（狀態、重試次數、失敗原因以資料庫為準，供後台異常中心查詢），Cloud Scheduler 每分鐘觸發 Worker 撈取待執行工作，本機用同一個 Worker 指令跑，行為一致；通知等工作最多延遲約 1 分鐘。第一版不使用 Cloud Tasks，未來需要即時觸發時再評估以 Cloud Tasks 送 job ID 叫醒 Worker，狀態仍以資料庫為準。
 
 ### 資料庫關聯原則
 
-- MySQL 資料庫不建立 Foreign Key Constraint。
+- MariaDB 資料庫不建立 Foreign Key Constraint。
 - 資料表仍必須明確保存關聯欄位、欄位型別與索引，以支援查詢與資料一致性檢查。
 - 關聯存在性、狀態與刪除規則由應用服務與交易驗證，不能只依賴呼叫端。
 - 重要關聯刪除優先使用軟刪除、停用或受控歸檔，避免破壞歷史訂單與帳本。
@@ -475,6 +484,7 @@ stateDiagram-v2
 #### 出貨批次狀態
 
 每個出貨批次獨立管理：待出貨、已出貨、運送中、已到貨、配送失敗、已拒收、已退回。訂單主狀態由所有批次狀態彙總判斷；任一批次配送失敗或拒收時，訂單進入待處理，不得標記已收款或結案。
+- 超商逾期未取／宅配拒收以該出貨批次為單位處理，其他批次不受影響：包裹退回後須經後台確認收貨才回補庫存（帳本原因「未取／拒收退回」），未確認前不回補。已付款者由系統試算退款、後台確認後退款，預設退商品金額、原運費不退、金流手續費依退款比例退，後台可微調全退並留原因與紀錄，發票同步作廢／折讓；貨到付款未取／拒收者該批次取消，不收款、不退款。會員未取／拒收次數後台可查，第一版不做黑名單或自動停用。
 
 #### 退貨狀態
 
@@ -490,6 +500,7 @@ stateDiagram-v2
 - 供應商回呼、排程工作與人工操作造成的轉移都必須具備冪等性，重複事件不得重複扣庫存、退款、發放紅利或改變已完成狀態。
 - 每次狀態轉移需記錄原狀態、新狀態、觸發來源、操作者或系統工作、時間與原因，供訂單時間軸與稽核查詢。
 - 已結案與已取消為訂單終態；結案後不得申請退貨，取消後不得出貨或收款，異常款項另以付款異常流程處理。
+- 訂單收件資訊修改：會員不可自行修改已成立訂單的收件人、電話、宅配地址或超商門市；需要修改時聯絡客服，由後台在出貨前修改。後台修改需填原因，記錄舊值、新值、操作者與時間，訂單時間軸可見並通知會員；已出貨批次不可修改。物流單已建立時，修改後需作廢原物流單並重新建立（超商門市重新選擇、宅配地址重新驗證）；修改不重算訂單金額，運費差異由商家與會員人工處理。
 - 會員取消訂單：待付款或貨到付款未出貨時可直接取消；已付款但未出貨時需提出申請，由後台審核後退款並取消；已出貨後不可取消，只能到貨後走退貨流程。取消時需冪等釋放庫存、活動名額與紅利鎖定，並記錄取消原因與操作者。
 
 
@@ -552,7 +563,7 @@ stateDiagram-v2
 - 商品圖片支援排序、主圖與替代文字；選定 SKU 後優先顯示 SKU 專屬圖片。
 - SKU 編號由後台輸入或系統自動產生，全站唯一。SKU 編號或規格組合如有改動，視為另一個商品，必須新建商品／SKU，不得直接修改既有 SKU；舊 SKU 應下架或封存，歷史訂單保留原 SKU 快照。
 - 商品圖片支援 JPG、PNG、WebP，單張上限 5MB，建議尺寸 1200×1200，系統需自動產生縮圖。
-- 商品搜尋第一版使用 MySQL，可搜尋商品名稱、SKU、條碼、描述、分類、品牌與關鍵字標籤。
+- 商品搜尋第一版使用 MariaDB，可搜尋商品名稱、SKU、條碼、描述、分類、品牌與關鍵字標籤。
 - 前台搜尋與列表只回傳公開且目前上架商品，排序與分頁必須可重現。
 - 已下架或停售商品不得加入新購物車，但不得破壞既有訂單的商品快照。
 - 排程上架需由背景工作執行，時間處理採台灣時區。
@@ -578,10 +589,8 @@ stateDiagram-v2
 - 庫存使用不可任意覆寫的帳本模型；後台調整必須建立進出帳紀錄與原因。
 - 可售庫存由實體庫存扣除已保留、已售與待出貨數量計算，調整不得使可售庫存為負數。
 - 安全庫存作為後台低庫存警示門檻，只要可售數量大於 0 即可銷售。
-- 缺貨 SKU 保留前台顯示，會員可登記到貨通知，但不可加入購物車。
-- SKU 補貨時可勾選是否觸發到貨通知事件，也可由後台手動觸發。
-- 到貨通知的實際管道、模板、通知目標與群組順序由通知矩陣決定，不在庫存模組硬編碼。
-- 到貨通知觸發後需保存候選登記、實際通知結果與事件冪等鍵，避免同次補貨重複通知。
+- 庫存調整必須選擇原因並寫入庫存帳本，可填備註：人工／AI 調整原因為進貨、盤點修正、報損、其他（選「其他」必填備註）；系統自動異動分開記錄為退貨回補、未取／拒收退回、訂單取消回補。MCP 庫存寫入工具同樣必填原因，`dry_run` 預覽與稽核紀錄一併保存。
+- 缺貨 SKU 保留前台顯示並標示缺貨，不可加入購物車；第一版不做登記到貨通知。
 - 結帳地址必須選取系統內有效的縣市與地區，並以該資料帶入郵遞區號。
 - 地址主檔更新不得修改歷史訂單；訂單建立時須保存收件人、地址與郵遞區號快照。
 - 付款失敗、付款逾時或訂單取消時需補回庫存，且重複事件不得重複補庫。
@@ -614,18 +623,18 @@ stateDiagram-v2
 
 ## 未來多租戶原則
 
-未來的「多租戶」是隔離式部署，不是將所有租戶資料放在同一個資料庫。
+多租戶採「應用隔離、資料庫初期共用 VM 分 database」：不是所有租戶共用同一個資料庫，也不在核心資料表加 `tenant_id`；初期為預算考量共用一台自架 MariaDB VM，每租戶一個 database 與專屬資料庫帳號（權限只限自己的 database），租戶成長或有隔離需求時，可逐租戶搬移至獨立 VM 或 Cloud SQL，程式不需改版。共用 VM 是單點故障：一台 VM 故障會影響其上所有租戶，初期接受此取捨。
 
-每位租戶將各自擁有：
+每位租戶各自擁有：
 
 - 獨立的 Cloud Run 服務。
-- 獨立的 Cloud SQL 資料庫或獨立資料庫執行個體。
+- 獨立的 database 與資料庫帳號（初期共用 MariaDB VM，未來可搬移至獨立執行個體）。
 - 獨立的 `.env`／Secret Manager 設定。
 - 獨立的綠界商店參數。
 - 獨立的網域、品牌與版型設定。
 - 獨立的部署、備份、監控與復原流程。
 
-因此第一版不在核心資料表加入 `tenant_id`。程式需避免硬編碼品牌、網域、綠界商店代號或 Cloud SQL 專案名稱。
+因此第一版不在核心資料表加入 `tenant_id`。程式需避免硬編碼品牌、網域、綠界商店代號或資料庫主機名稱。
 
 ## 環境設定原則
 
@@ -635,21 +644,21 @@ stateDiagram-v2
 - `APP_URL`：公開網址。
 - `SHOP_THEME`：前台版型。
 - `MODULE_SETTINGS_PASSWORD`：模組設定修改密碼，只存於 `.env`／Secret Manager。
-- 資料庫連線與 MySQL 憑證。
+- 資料庫連線與 MariaDB 憑證（每租戶專屬帳號）。
 - Session／Cookie 與加密金鑰。
 - 綠界金流與物流商店設定。
 - 郵件／通知服務設定。
 - 電子發票供應商與商店設定；採 Provider 介面，第一版實作綠界。
-- Cloud Run 與 Cloud SQL 的連線設定。
+- Cloud Run 連 MariaDB VM 的 VPC／內網連線設定。
 
 本機可使用 `.env`；雲端部署時，密鑰應優先使用 Secret Manager，避免直接寫入容器映像或 GitHub Actions 檔案。
 
 ## 本機開發原則
 
-- 第一階段以本機 MySQL 開發。
-- 本機以 Docker Compose 提供 Goravel、MySQL、測試資料庫與本機媒體儲存，不含 Redis。
+- 第一階段以本機 MariaDB 開發。
+- 本機以 Docker Compose 提供 Goravel、MariaDB（`mariadb:11.4`）、測試資料庫與本機媒體儲存，不含 Redis。
 - 提供可重現的一鍵啟動、停止、Migration、Seed、測試與日誌查看命令。
-- Docker 映像版本、MySQL 版本與 Node／Go 相關版本需固定，避免本機與 CI 環境不一致。
+- Docker 映像版本、MariaDB 版本與 Node／Go 相關版本需固定，避免本機與 CI 環境不一致。
 - 資料遷移、Seed 與必要測試資料必須可重跑。
 - 地址資料匯入必須可重跑、具備欄位驗證與匯入結果摘要，不得因更新主檔修改歷史訂單地址。
 - 地址資料由版本化初始 Seed 建立，後續由後台以 CSV 匯入更新。
@@ -666,7 +675,7 @@ GitHub
   -> GitHub Actions
   -> Container Image
   -> Cloud Run
-       -> Cloud SQL for MySQL
+       -> MariaDB VM（共用，每租戶一個 database）
        -> Cloud Storage
        -> Secret Manager
        -> ECPay Payment / Logistics
@@ -683,17 +692,17 @@ Cloud Scheduler
 - 零停機或可接受停機窗口。
 - 健康檢查。
 - 日誌、錯誤與外部整合告警。
-- 建立 Google Cloud Monitoring Dashboard，監控 HTTP 5xx／延遲、Worker、資料庫佇列、綠界回呼、付款待確認、Cloud SQL、通知與排程。
+- 建立 Google Cloud Monitoring Dashboard，監控 HTTP 5xx／延遲、Worker、資料庫佇列、綠界回呼、付款待確認、MariaDB VM、通知與排程。
 - 紅利與庫存餘額不一致、Sitemap 或定期工作失敗需產生告警。
 - 初始告警通知採 Email，需設定去重、升級與解除條件，避免重複告警噪音。
 - 備份、還原與災難復原演練。
-- Cloud SQL 預設每日自動備份、開啟 PITR、備份保存 30 天；初始復原目標為 RPO 24 小時、RTO 24 小時。
-- 每個租戶每季至少執行一次還原演練，確認資料庫與 Cloud Storage 復原程序。
+- MariaDB 自架 VM 備份自行負責：每日自動備份（邏輯備份或 VM 快照）至 Cloud Storage、保存 30 天，備份成功／失敗需告警；初始復原目標為 RPO 24 小時、RTO 24 小時。
+- 每季至少執行一次還原演練（抽驗任一租戶 database），確認 MariaDB 備份與 Cloud Storage 復原程序。
 - 每個租戶獨立的 CI/CD 變數與部署目標。
-- Cloud Run 與 Cloud SQL 預設部署於 `asia-east1（台灣）`。
-- Cloud Run 使用 Cloud SQL Unix Socket／Connector 連線，不以資料庫公開 IP 作為預設連線方式。
+- Cloud Run 與 MariaDB VM 預設部署於 `asia-east1（台灣）`。
+- Cloud Run 經 VPC 內網連 MariaDB VM（Direct VPC egress 或 Serverless VPC Access），MariaDB 3306 不開放公網；VM 需設定防火牆、自動安全更新、磁碟用量與服務存活監控告警。
 - MVP 初始 Cloud Run 採保守規格：1 vCPU、512MB 至 1GB 記憶體、最大 10 個執行個體、最低可縮至 0。
-- 最大 request concurrency、Cloud SQL 連線池與 Cloud Run 記憶體需由壓測後確認。
+- 最大 request concurrency、MariaDB 連線池（共用 VM 需計算所有租戶 Cloud Run 執行個體的總連線數上限）與 Cloud Run 記憶體需由壓測後確認。
 - 追蹤程式碼應支援 Cookie／追蹤同意，未同意時不得送出行銷追蹤事件。
 - 追蹤事件不得包含姓名、電話、地址、Email、付款資料或其他直接個資。
 - Sitemap 只列公開可索引頁面；已下架商品、會員頁、購物車、結帳與訂單頁不得索引。
@@ -707,6 +716,11 @@ Cloud Scheduler
 - 資料保存年限可設定，預設訂單、發票與紅利帳本保存 5 年、操作日誌 2 年、通知發送紀錄 1 年；實際年限需由法務／會計確認後調整，到期後依設定封存或匿名化，不直接刪除會計相關資料。
 - 資料匯出、刪除請求、匿名化結果與人工處理都需有稽核紀錄。
 - 商品、CMS 與輪播上傳媒體使用 Cloud Storage 作為持久化來源。
+- 媒體儲存初期以預算為優先：使用 Google Cloud Storage（`asia-east1`、Standard），先不設定 CDN。Cloud CDN 需搭配 Global External Load Balancer，有固定月費，初步評估每月圖片流量未達約 600GB 前不划算；流量達門檻或有自訂圖片網域＋HTTPS 需求時，再以獨立提案評估 Cloud CDN 或其他 CDN／儲存（如 Cloudflare R2）。
+- 公開媒體（商品、CMS、輪播圖片）放公開讀取 bucket，設定長效 `Cache-Control`，檔名帶版本號、換圖不覆蓋舊檔；圖片網址初期使用 GCS 網址。
+- 上傳時自動產生 WebP 縮圖（列表小圖、詳情大圖），以減少 egress 流量成本。
+- 私人檔案（退貨照片、匯出檔案等）放不公開 bucket，以 signed URL 限時存取，不得公開讀取。
+- 儲存層以 Provider／Adapter 介面封裝，業務邏輯不依賴 GCS 專屬路徑，未來更換 CDN 或儲存供應商不改業務邏輯。
 - 本機開發透過相容的 Storage Adapter 使用本機檔案，業務邏輯不得依賴固定雲端路徑。
 - 上傳需驗證檔案類型、大小、惡意內容風險與授權；刪除應採軟刪除或延遲清理。
 - 付款逾時、紅利到期、鑑賞期結案、通知重試與外部服務對帳由 Cloud Scheduler 觸發 Worker 撈資料庫佇列執行。
@@ -719,7 +733,7 @@ Cloud Scheduler
 
 最低測試範圍：
 
-- 會員註冊與登入。
+- 會員註冊與登入；reCAPTCHA v3 未授權模組時不載入不驗證、授權後分數低於後台門檻時拒絕、功能開關關閉時不驗證、Google 驗證服務逾時暫時放行並告警；註冊／驗證信重送頻率限制與登入失敗鎖定生效。
 - Email 未驗證不可結帳；LINE 登入無 Email 時補填驗證後可結帳；未驗證 Email 不得綁定合併既有帳號。
 - SKU 價格與庫存驗證。
 - 購物車數量與金額計算。
@@ -756,7 +770,7 @@ Cloud Scheduler
 - 通知事件、方式、代理商與模板選擇；預設代理商與事件覆寫、Email／LINE 備援切換、SMS 不自動重試與後台人工重送。
 - 後台人工介入：串接異常時可人工走完整個訂單生命週期，人工轉移需原因、二次確認與稽核，且不繞過一致性檢核。
 - 系統設定與模組設定頁面區隔；模組未收費購買前鎖定不可開啟，收費後由供應方以 `.env` 密碼在模組設定啟用授權，密碼錯誤或未設定時不得儲存，且密碼不外洩至前台、日誌或資料庫。
-- MCP OAuth 授權流程（PKCE、scope 同意、token 綁定本站 `/mcp`、撤銷後立即失效）；會員帳號不得授權 MCP。
+- MCP OAuth 授權流程（Dynamic Client Registration 與後台手動建立 client、PKCE、scope 同意、token 綁定本站 `/mcp`、access 1 小時／refresh 30 天輪替、撤銷後立即失效）；會員帳號不得授權 MCP。
 - 模組開關同時控制 Web 與 MCP：模組停用或功能關閉後，對應 MCP 工具不出現在清單且呼叫被拒絕；基本功能 MCP 工具不受付費模組開關影響。
 - MCP 大量商品更新：`dry_run` 預覽不寫入、正式套用寫庫存帳本與稽核、冪等鍵重送不重複套用、超量批次被拒絕。
 - 前台主題切換不影響交易邏輯。
@@ -812,14 +826,29 @@ Cloud Scheduler
 2. 確認後以 `opsx:apply` 直接實作，不使用 Superpowers；仍須執行相關測試並逐項勾選任務。
 3. `archive` 封存提案；有規格文字異動時同步主規格。
 
+### AI 開發環境（VS Code＋GitHub Copilot）
+
+現階段開發使用 VS Code＋GitHub Copilot，專案需預先配置好 AI 環境，讓 Copilot 一開專案就知道規則、指令與邊界；同時保留 `AGENTS.md` 作為跨工具的單一事實來源，未來換用或加入其他 AI 工具時不用重寫規則：
+
+- 單一事實來源：專案根目錄放 `AGENTS.md`，寫明專案簡介、技術棧與版本、目錄結構、常用指令（啟動、Migration、Seed、測試、lint，統一走 Makefile）、OpenSpec 大／小更新流程、branch 與 commit 規則、金額／狀態機／模組開關等不可違反的核心規則，以及禁止事項。VS Code Copilot 可讀取 `AGENTS.md`（需開啟 `chat.useAgentsMdFile`，寫入 `.vscode/settings.json` 隨 repo 共享）。
+- Copilot 入口：`.github/muse-instructions.md` 只放 Copilot 專屬補充並指向 `AGENTS.md`，不複製整份規則，避免兩邊不一致。
+- 路徑專屬規則：`.github/instructions/*.instructions.md` 以 `applyTo` glob 分區，例如 Go 後端、前端模板、Migration、OpenSpec 提案各一份，只寫該區額外規範。
+- 可重用 Prompt：`.github/prompts/*.prompt.md` 把常用流程做成 Copilot Chat 的 `/` 指令，初步評估包含大更新 explore、proposal、apply、code review 與小更新 proposal；Superpowers 的 brainstorming、writing-plans、TDD、systematic-debugging 等流程以 prompt files／skills 形式對應，不依賴其他工具的 slash command。
+- Skills：專案共用 skills 放在 `.github/skills/`（含 Goravel 開發規範 skill），隨 repo 版本控制；個人偏好類 skills 不進 repo。
+- VS Code 工作區設定：`.vscode/settings.json`（格式化、lint、Copilot 相關開關）、`.vscode/extensions.json`（推薦 Go、Copilot 等擴充）、`.vscode/tasks.json` 與 `launch.json`（測試與除錯）隨 repo 共享，讓人與 AI 用同一套指令。
+- 開發用 MCP：`.vscode/mcp.json` 提供範例設定，初步評估包含 GitHub（Issue／PR）、文件查詢與本機開發資料庫查詢；資料庫 MCP 預設唯讀、只連本機開發／測試庫。設定檔只放佔位符與環境變數引用，真實 token 放個人環境或 VS Code 本機設定，不進版本控制。
+- OpenSpec：`openspec/` 目錄（主規格、進行中提案、封存提案）是 AI 理解需求的依據；AI 實作前必須先讀對應提案與主規格，需求變更先改提案再改程式。
+- 權限邊界：AI 不得取得正式環境憑證、`MODULE_SETTINGS_PASSWORD`、金流／物流正式參數與商家個資；AI 不得自行 merge 到 main、部署正式環境或開啟付費模組，這些動作須經人工確認。AI 產出的程式與文件變更一律走 branch／PR 與測試驗證，完成任務時須附實際測試結果，不只宣稱完成。
+- 此配置在第一個提案 `init-goravel-project` 時一併建立；未來加入其他 AI 工具時，只新增該工具的入口轉接檔指向 `AGENTS.md`，不改規則本體。
+
 ## 建議開發順序
 
 第一版必備功能依下列 OpenSpec 提案順序實作，全部走大更新流程；拆分只決定先後，不代表砍掉任何功能，未全部驗收前不算 MVP 完成。第一批先做地基 6 個提案：專案初始化、會員與管理員驗證分開驗收、商品／SKU／庫存、後台骨架、模組設定（決定後續付費功能能不能開，金流、物流、發票提案都依賴它）。
 
 | 順序 | 提案名稱 | 範圍 |
 | --- | --- | --- |
-| 1 | `init-goravel-project` | Goravel 專案、本機 MySQL、Migration、基礎測試環境、`.env.example` |
-| 2 | `add-member-auth` | 會員註冊／登入、LINE 登入、Email 密碼重設 |
+| 1 | `init-goravel-project` | Goravel 專案、本機 MariaDB、Migration、基礎測試環境、`.env.example`、AI 開發環境（VS Code＋Copilot：`AGENTS.md`、`.github/` instructions／prompts／skills、`.vscode/` 設定與 MCP 範例） |
+| 2 | `add-member-auth` | 會員註冊／登入、LINE 登入、Email 密碼重設、reCAPTCHA v3（付費模組，授權閘門於 `add-module-settings` 完成；系統設定開關與分數門檻） |
 | 3 | `add-admin-auth` | 單一超級管理員帳號密碼登入（不做 2FA） |
 | 4 | `add-product-sku-inventory` | 商品、分類、屬性、多規格 SKU、庫存帳本、商品圖片規則 |
 | 5 | `add-admin-foundation` | AdminLTE 後台骨架、基礎 CRUD、系統設定頁 |
@@ -837,11 +866,11 @@ Cloud Scheduler
 | 17 | `add-ecpay-einvoice` | 綠界電子發票、作廢／折讓；或不串接手動登錄；含對應 MCP 工具 |
 | 18 | `add-cms-seo-exports` | 首頁 CMS、SEO／追蹤、匯出報表；含對應 MCP 工具 |
 | 19 | `add-security-audit-monitoring` | 稽核紀錄、安全、監控、效能驗證 |
-| 20 | `add-cloud-run-deployment` | GitHub Actions、Cloud Run、Cloud SQL、備份與還原演練 |
+| 20 | `add-cloud-run-deployment` | GitHub Actions、Cloud Run、MariaDB VM（共用 VM 分 database）、備份與還原演練 |
 
 外部驗證待辦（綠界／LINE Pay 開通與測試環境、退貨政策法務、Cloud Run 壓測、保存年限法務／會計）不擋第一批提案；金流、物流、發票提案開始前需先完成對應測試環境驗證。
 
-第一個提案 `init-goravel-project` 只做地基，不碰業務功能：建立 Goravel 專案骨架並固定 Go／Goravel／MySQL 版本；Docker Compose 提供 App、MySQL、測試 MySQL 與本機媒體儲存（不含 Redis，佇列／快取／Session 走 MySQL）；`.env.example` 預留必要欄位且密鑰不進版控；Makefile 一鍵啟動、停止、Migration、Seed、測試與日誌，Migration 與 Seed 可重跑；提供 `/health` 健康檢查與最小 SSR placeholder 頁（前台 Tailwind／Alpine 與後台 AdminLTE 資產建置留到前台／後台各自提案）；測試框架與 smoke test、開發與測試資料庫分離；程式碼格式與 lint 定版；GitHub Actions 只跑測試，部署留到 `add-cloud-run-deployment`；OpenSpec 目錄初始化；README 補 Quick Start。驗收標準：全新 clone 照 README 步驟 10 分鐘內跑起來、`/health` 正常、Migration 與 Seed 連跑兩次不報錯、測試全綠且 CI 通過。不建業務資料表、不做登入與畫面版型、不串外部服務、不做 Cloud Run 部署、不引入 Redis。
+第一個提案 `init-goravel-project` 只做地基，不碰業務功能：建立 Goravel 專案骨架並固定版本（Go 1.26.12 建置、Goravel v1.18.1、MariaDB 11.4 LTS、golangci-lint v2.16.0）；Docker Compose 提供 App、MariaDB、測試 MariaDB 與本機媒體儲存（不含 Redis，佇列／快取／Session 走 MariaDB）；驗證 `goravel/mysql` 驅動連 MariaDB 的 Migration、JSON 欄位、佇列／Session 表與交易行為；`.env.example` 預留必要欄位且密鑰不進版控；Makefile 一鍵啟動、停止、Migration、Seed、測試與日誌，Migration 與 Seed 可重跑；提供 `/health` 健康檢查與最小 SSR placeholder 頁（前台 Tailwind／Alpine 與後台 AdminLTE 資產建置留到前台／後台各自提案）；測試框架與 smoke test、開發與測試資料庫分離；程式碼格式與 lint 定版；GitHub Actions 只跑測試，部署留到 `add-cloud-run-deployment`；OpenSpec 目錄初始化；README 補 Quick Start。驗收標準：全新 clone 照 README 步驟 10 分鐘內跑起來、`/health` 正常、Migration 與 Seed 連跑兩次不報錯、測試全綠且 CI 通過。不建業務資料表、不做登入與畫面版型、不串外部服務、不做 Cloud Run 部署、不引入 Redis。
 
 ## 第一版尚待確認
 
@@ -849,7 +878,7 @@ Cloud Scheduler
 
 1. 綠界與官方 LINE Pay 的商店開通條件、費率與測試環境逐項驗證結果（支援範圍已於 2026-12-22 查證並同步文件）。
 2. 退貨政策（鑑賞期例外與運費負擔已定義）上線前的法務確認。
-3. Cloud Run request concurrency 與 Cloud SQL 連線池限制，待壓測後確認。
+3. Cloud Run request concurrency 與共用 MariaDB VM 連線池／規格限制，待壓測後確認。
 4. 資料保存年限的法務／會計確認（目前已設定預設值，待確認後調整）。
 
 ## 完成 MVP 的定義
@@ -862,7 +891,7 @@ Cloud Scheduler
 - 價格、折扣、運費與最終訂單金額可追溯。
 - 主要失敗情境有明確錯誤處理與重試策略。
 - 前後台核心流程有自動化測試。
-- 可由 GitHub Actions 部署至獨立 Cloud Run／Cloud SQL 環境。
+- 可由 GitHub Actions 部署至獨立 Cloud Run 環境，資料庫為共用 MariaDB VM 分 database。
 - 密鑰不進入版本控制，正式與測試環境可安全切換。
 
 ## 參考文件
