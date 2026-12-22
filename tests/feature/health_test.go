@@ -22,8 +22,8 @@ func TestHealthReturnsHealthyDatabase(t *testing.T) {
 }
 
 func TestHealthReturnsUnavailableWithoutSecrets(t *testing.T) {
-	secret := "database password=do-not-leak"
-	controller := controllers.NewHealthController(failingHealthChecker{err: errors.New(secret)})
+	privateText := "database password=do-not-leak"
+	controller := controllers.NewHealthController(failingHealthChecker{err: errors.New(privateText)})
 	facades.Route().Get("/test-health-unavailable", controller.Show)
 
 	response, err := (&tests.TestCase{}).Http(t).Get("/test-health-unavailable")
@@ -32,7 +32,7 @@ func TestHealthReturnsUnavailableWithoutSecrets(t *testing.T) {
 		"status":   "unhealthy",
 		"database": "error",
 	})
-	response.AssertDontSee([]string{secret})
+	response.AssertDontSee([]string{privateText})
 }
 
 type failingHealthChecker struct {
