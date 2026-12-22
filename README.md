@@ -734,20 +734,54 @@ Cloud Scheduler
 
 ## 開發方法
 
-本專案採用 OpenSpec + Superpowers：
+本專案採用 OpenSpec + Superpowers，並依變更大小分兩條流程。OpenSpec 管「做什麼、為什麼、驗收標準」，Superpowers 管「怎麼做、怎麼測、怎麼審查」；兩條流程都要走 OpenSpec 留紀錄，差別在大更新才使用 Superpowers 實作。
 
-1. `opsx:explore`
-   - 探索需求、現況、限制與替代方案。
-2. `opsx:proposal`
-   - 形成可審閱的變更提案、範圍與驗收條件。
-3. Superpowers 實作
-   - 先測試、逐步實作、驗證與審查。
-4. `opsx:apply`
-   - 逐項完成與勾選任務。
-5. `archive`
-   - 功能驗收完成後封存提案與紀錄。
+### 分級標準
 
-所有重大需求變更都應先更新提案，避免只在程式或口頭討論中形成未記錄的規則。
+大更新，符合任一項即是：
+
+- 新功能／新模組、資料表或 Migration 異動、API 契約異動。
+- 金流、物流、發票、金額計算、訂單狀態、權限／安全相關變更。
+- 外部串接、跨模組影響或架構調整。
+
+小更新，必須全部符合：
+
+- 單一模組、範圍明確，不改資料表、API、狀態、金額與權限。
+- 例如文案、版面微調、設定預設值、不改變規格的 bug 修正。
+
+不確定分級時以大更新處理；小更新實作中發現範圍擴大，立即升級為大更新流程。所有需求變更都應先更新提案，避免只在程式或口頭討論中形成未記錄的規則。
+
+### 提案命名與目錄
+
+- 變更名稱使用英文 kebab-case，以動詞開頭描述功能，例如 `add-ecpay-installment`、`update-return-review`、`fix-cart-total`、`remove-legacy-coupon`；名稱要能看出做什麼，不用日期或流水號。
+- 提案放在 `openspec/changes/<變更名稱>/`，包含 `proposal.md`、`tasks.md` 與規格變更（`specs/`）；大更新另加 `design.md` 記錄設計決策，小更新可省略。
+- 主規格放在 `openspec/specs/`，是目前已生效規則的唯一來源；提案中的規格變更在封存時合併回主規格。
+- 封存後移至 `openspec/changes/archive/YYYY-MM-DD-<變更名稱>/`，不再修改。
+- 一個提案對應一個 branch：新功能用 `feat/<變更名稱>`、修正用 `fix/<變更名稱>`、重構用 `refactor/<變更名稱>`。
+- 每完成一個任務就 commit 一次，訊息格式 `type(scope): summary`，例如 `feat(payment): add ecpay installment settings`；commit 內容只含該任務相關檔案。
+
+### 大更新流程（完整流程）
+
+1. `opsx:explore`：探索需求、現況、限制與替代方案；只讀文件、規格與程式，不寫程式、不改規格，結尾給結論與建議方向。
+2. Superpowers `brainstorming`（`/superpowers:brainstorm`）：把方案收斂成設計決策；結論寫入 OpenSpec，不另外維護一份設計文件，避免兩邊不一致。
+3. `opsx:proposal`：形成可審閱的變更提案，包含為什麼做、做什麼、不做什麼、影響模組、資料表／API／畫面異動、風險、驗收條件與任務清單；一個提案只做一個功能／變更，經確認後才能實作。
+4. Superpowers `using-git-worktrees`：開獨立 branch／worktree，先確認既有測試基準通過。
+5. Superpowers `writing-plans`（`/superpowers:write-plan`）：把任務拆成小步驟，寫明涉及檔案與驗證方式。
+6. `opsx:apply` 逐項實作並勾選任務，Superpowers 執行方式二選一：
+   - 預設 `executing-plans`（`/superpowers:execute-plan`）：同一 session 分批執行並設檢查點。
+   - 任務多且彼此獨立時用 `subagent-driven-development`：每個任務派 subagent 實作，完成後做規格符合與程式品質兩段審查。
+   - 每個任務都套 `test-driven-development`：先寫失敗測試、最小實作、重構。
+   - 遇到 bug 先用 `systematic-debugging` 找根因，不直接猜修法。
+   - 實作中發現需求要改，先回頭更新提案，不在程式裡偷改規則。
+7. Superpowers `requesting-code-review` 與 `verification-before-completion`：審查變更並實際執行測試驗證，附測試結果，不只宣稱完成。
+8. `archive`：任務全數勾選、驗收條件逐項通過後封存提案，規格變更合併回主規格；受影響的 README 內容同步更新。封存後不再修改該提案，後續變更開新提案。
+9. Superpowers `finishing-a-development-branch`：決定 merge、PR 或保留，並清理 worktree。
+
+### 小更新流程（簡單流程）
+
+1. `opsx:proposal` 簡化版：只寫為什麼改、改什麼、任務與驗收條件；不做 explore、不寫 design，除非變更需要。
+2. 確認後以 `opsx:apply` 直接實作，不使用 Superpowers；仍須執行相關測試並逐項勾選任務。
+3. `archive` 封存提案；有規格文字異動時同步主規格。
 
 ## 建議開發順序
 
