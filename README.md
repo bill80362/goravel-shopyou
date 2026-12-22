@@ -673,6 +673,7 @@ stateDiagram-v2
 
 ## 本機開發原則
 
+- 先安裝 Docker Desktop（含 Docker Compose）與 `make`，不要求安裝本機 Go、MariaDB、Node.js 或其他執行環境。
 - 第一階段以本機 MariaDB 開發。
 - 初期正式環境使用 MariaDB VM；後期可切換 Cloud SQL for MySQL，切換只透過環境設定選擇資料庫 Provider，不修改業務程式。
 - Cloud SQL 必須另走大更新提案，完成連線方式、Private IP／Unix socket、IAM、Migration 與資料搬遷驗收後，才可把正式環境 `DB_CONNECTION` 改為 `cloud_sql_mysql`；僅預先保留設定入口不代表已啟用 Cloud SQL。
@@ -686,6 +687,28 @@ stateDiagram-v2
 - 匯入需驗證縣市、鄉鎮市區、郵遞區號與唯一鍵；已失效資料採停用，不直接刪除。
 - 每次匯入保存版本、來源檔資訊、成功／失敗筆數、錯誤明細與執行者，失敗時不得部分套用。
 - 測試環境與本機開發資料庫分離。
+
+### Quick Start
+
+```bash
+git clone <repository-url> goravel-shopyou
+cd goravel-shopyou
+make up
+make migrate
+make seed
+make test
+```
+
+第一次執行 `make up` 會從 `.env.example` 建立被 Git 忽略的 `.env`，並以 Docker 產生本機 `APP_KEY`。服務啟動後可開啟 `http://localhost:3000` 與 `http://localhost:3000/health`。
+
+常用指令全部走 `Makefile`：
+
+- `make down`：停止容器，不刪除資料庫 volume。
+- `make restart`：重啟本機服務。
+- `make logs`：查看最近 200 行 App／MariaDB 日誌。
+- `make fmt`、`make lint`、`make test`：在 Docker 執行格式、lint 與測試。
+- `make shell`：進入 App container shell。
+- `make reset CONFIRM_RESET=reset-all-data`：明確確認後才會刪除開發 volume；單獨執行 `make reset` 會拒絕操作。
 - 綠界整合必須支援測試環境、回呼模擬與正式環境切換。
 
 ## 未來部署架構
