@@ -1,6 +1,8 @@
 package session
 
 import (
+	"database/sql"
+	"errors"
 	"time"
 
 	"github.com/goravel/framework/contracts/database/db"
@@ -40,6 +42,9 @@ func (d *Driver) Read(id string) (string, error) {
 		Payload string `db:"payload"`
 	}
 	if err := d.database.Select(&row, "SELECT `payload` FROM `sessions` WHERE `id` = ?", id); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return "", nil
+		}
 		return "", err
 	}
 

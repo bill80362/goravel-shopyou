@@ -87,6 +87,48 @@ func TestCacheQueueAndSessionTables(t *testing.T) {
 	require.JSONEq(t, `{"locale":"zh_TW"}`, sessionPayload)
 }
 
+func TestCacheLockCallbackReleasesOwnership(t *testing.T) {
+	database := testutil.OpenTestDatabase(t)
+	migrateTestDatabase(t)
+	cacheDriver := databasecache.New(database, facades.Log())
+
+	called := false
+	require.True(t, cacheDriver.Lock("callback-release").Get(func() {
+		called = true
+	}))
+	require.True(t, called)
+	require.True(t, cacheDriver.Lock("callback-release").Get())
+}
+
+func TestCacheLockWithoutDurationDoesNotExpire(t *testing.T) {
+	database := testutil.OpenTestDatabase(t)
+	migrateTestDatabase(t)
+	cacheDriver := databasecache.New(database, facades.Log())
+
+	lock := cacheDriver.Lock("no-expiration")
+	require.True(t, lock.Get())
+	t.Cleanup(func() {
+		lock.Release()
+	})
+
+	var expiration int64
+	require.NoError(t, database.Select(
+		&expiration,
+		"SELECT `expiration` FROM `cache` WHERE `key` = ?",
+		"lock:no-expiration",
+	))
+	require.Zero(t, expiration)
+}
+
+func TestSessionMissingReadIsEmpty(t *testing.T) {
+	database := testutil.OpenTestDatabase(t)
+	migrateTestDatabase(t)
+
+	payload, err := databasesession.New(database).Read("missing-session")
+	require.NoError(t, err)
+	require.Empty(t, payload)
+}
+
 func TestTransactionRollback(t *testing.T) {
 	database := testutil.OpenTestDatabase(t)
 	migrateTestDatabase(t)

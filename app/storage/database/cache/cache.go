@@ -16,9 +16,8 @@ import (
 )
 
 const (
-	tableName      = "cache"
-	lockKeyPrefix  = "lock:"
-	defaultLockTTL = 60 * time.Second
+	tableName     = "cache"
+	lockKeyPrefix = "lock:"
 )
 
 type Driver struct {
@@ -208,12 +207,7 @@ func (d *Driver) Increment(key string, values ...int64) (int64, error) {
 }
 
 func (d *Driver) Lock(key string, durations ...time.Duration) contractscache.Lock {
-	ttl := defaultLockTTL
-	if len(durations) > 0 {
-		ttl = durations[0]
-	}
-
-	return NewLock(d, key, ttl)
+	return NewLock(d, key, durations...)
 }
 
 func (d *Driver) Put(key string, value any, ttl time.Duration) error {

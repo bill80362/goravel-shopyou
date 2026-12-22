@@ -12,6 +12,7 @@ import (
 )
 
 func TestDatabaseIsolation(t *testing.T) {
+	t.Setenv("DB_CONNECTION", "mariadb_test")
 	t.Setenv("DB_HOST", "mariadb")
 	t.Setenv("DB_DATABASE", "shopyou")
 	t.Setenv("DB_TEST_HOST", "mariadb-test")
@@ -22,6 +23,17 @@ func TestDatabaseIsolation(t *testing.T) {
 	require.NotEqual(t, environment.Development.Database, environment.Test.Database)
 	require.NotEqual(t, environment.Development.Host, environment.Test.Host)
 	require.Equal(t, "shopyou_test", environment.Test.Database)
+}
+
+func TestDatabaseIsolationRejectsDevelopmentDefault(t *testing.T) {
+	t.Setenv("DB_CONNECTION", "mariadb")
+	t.Setenv("DB_HOST", "mariadb")
+	t.Setenv("DB_DATABASE", "shopyou")
+	t.Setenv("DB_TEST_HOST", "mariadb-test")
+	t.Setenv("DB_TEST_DATABASE", "shopyou_test")
+
+	_, err := testutil.ReadDatabaseEnvironment()
+	require.ErrorContains(t, err, "DB_CONNECTION=mariadb_test")
 }
 
 func TestDatabaseBackendSelectionContract(t *testing.T) {

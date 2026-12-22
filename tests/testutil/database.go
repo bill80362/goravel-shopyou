@@ -29,6 +29,10 @@ type DatabaseEnvironment struct {
 var bootOnce sync.Once
 
 func ReadDatabaseEnvironment() (DatabaseEnvironment, error) {
+	if os.Getenv("DB_CONNECTION") != "mariadb_test" {
+		return DatabaseEnvironment{}, fmt.Errorf("tests require DB_CONNECTION=mariadb_test")
+	}
+
 	environment := DatabaseEnvironment{
 		Development: ConnectionEnvironment{
 			Host:     os.Getenv("DB_HOST"),

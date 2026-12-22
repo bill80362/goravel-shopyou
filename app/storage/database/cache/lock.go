@@ -10,20 +10,25 @@ type Lock struct {
 	driver   *Driver
 	key      string
 	owner    string
-	duration time.Duration
+	duration *time.Duration
 	acquired bool
 }
 
-func NewLock(driver *Driver, key string, duration time.Duration) *Lock {
+func NewLock(driver *Driver, key string, durations ...time.Duration) *Lock {
 	token := make([]byte, 16)
 	_, _ = rand.Read(token)
 
-	return &Lock{
-		driver:   driver,
-		key:      lockKeyPrefix + key,
-		owner:    hex.EncodeToString(token),
-		duration: duration,
+	lock := &Lock{
+		driver: driver,
+		key:    lockKeyPrefix + key,
+		owner:  hex.EncodeToString(token),
 	}
+	if len(durations) > 0 {
+		duration := durations[0]
+		lock.duration = &duration
+	}
+
+	return lock
 }
 
 func (l *Lock) Block(timeout time.Duration, callbacks ...func()) bool {
@@ -43,16 +48,21 @@ func (l *Lock) BlockWithTicker(timeout time.Duration, ticker time.Duration, call
 }
 
 func (l *Lock) Get(callbacks ...func()) bool {
-	if !l.driver.Add(l.key, l.owner, l.duration) {
+	duration := time.Duration(0)
+	if l.duration != nil {
+		duration = *l.duration
+	}
+	if !l.driver.Add(l.key, l.owner, duration) {
 		return false
 	}
 
 	l.acquired = true
-	for _, callback := range callbacks {
-		callback()
+	if len(callbacks) == 0 {
+		return true
 	}
 
-	return true
+	callbacks[0]()
+	return l.Release()
 }
 
 func (l *Lock) Release() bool {

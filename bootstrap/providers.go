@@ -1,8 +1,6 @@
 package bootstrap
 
 import (
-	"github.com/goravel/framework/ai"
-	"github.com/goravel/framework/auth"
 	"github.com/goravel/framework/cache"
 	"github.com/goravel/framework/contracts/foundation"
 	"github.com/goravel/framework/crypt"
@@ -25,7 +23,6 @@ import (
 	"github.com/goravel/framework/view"
 	"github.com/goravel/gin"
 	"github.com/goravel/mysql"
-	"github.com/goravel/openai"
 )
 
 func Providers() []foundation.ServiceProvider {
@@ -40,11 +37,8 @@ func Providers() []foundation.ServiceProvider {
 		&view.ServiceProvider{},
 		&route.ServiceProvider{},
 		&gin.ServiceProvider{},
-		&ai.ServiceProvider{},
-		&openai.ServiceProvider{},
 		&database.ServiceProvider{},
 		&mysql.ServiceProvider{},
-		&auth.ServiceProvider{},
 		&crypt.ServiceProvider{},
 		&queue.ServiceProvider{},
 		&event.ServiceProvider{},

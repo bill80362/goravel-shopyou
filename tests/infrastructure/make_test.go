@@ -38,6 +38,7 @@ func TestMakeTargets(t *testing.T) {
 	require.Contains(t, makefile, "CONFIRM_RESET=reset-all-data")
 	require.Contains(t, targetRecipe(makefile, "up"), "/health")
 	require.Contains(t, targetRecipe(makefile, "up"), "200 OK")
+	require.Contains(t, targetRecipe(makefile, "test"), "DB_CONNECTION=mariadb_test")
 
 	destructive := []string{"down -v", "--volumes", "rm -f -v"}
 	for _, target := range targets {

@@ -47,6 +47,23 @@ func TestAIConfiguration(t *testing.T) {
 	}
 }
 
+func TestFoundationExcludesAuthenticationAndExternalAI(t *testing.T) {
+	t.Parallel()
+
+	providers := readProjectFile(t, "../../bootstrap/providers.go")
+	require.NotContains(t, providers, "auth.ServiceProvider")
+	require.NotContains(t, providers, "ai.ServiceProvider")
+	require.NotContains(t, providers, "openai.ServiceProvider")
+
+	environment := readProjectFile(t, "../../.env.example")
+	require.NotContains(t, environment, "JWT_SECRET")
+	require.NotContains(t, environment, "OPENAI_")
+	require.NotContains(t, environment, "AI_PROVIDER")
+
+	module := readProjectFile(t, "../../go.mod")
+	require.NotContains(t, module, "github.com/goravel/openai")
+}
+
 func readProjectFile(t *testing.T, path string) string {
 	t.Helper()
 	contents, err := os.ReadFile(path)

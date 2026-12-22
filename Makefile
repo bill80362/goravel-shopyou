@@ -38,7 +38,7 @@ seed: env
 	$(COMPOSE) run --rm app go run . artisan db:seed
 
 test: env
-	$(COMPOSE) run --rm app go test ./...
+	DB_CONNECTION=mariadb_test $(COMPOSE) run --rm app go test ./...
 
 lint:
 	docker run --rm -v "$(CURDIR):/app" -w /app golangci/golangci-lint:v2.16.0 golangci-lint run
