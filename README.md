@@ -687,6 +687,7 @@ stateDiagram-v2
 - 匯入需驗證縣市、鄉鎮市區、郵遞區號與唯一鍵；已失效資料採停用，不直接刪除。
 - 每次匯入保存版本、來源檔資訊、成功／失敗筆數、錯誤明細與執行者，失敗時不得部分套用。
 - 測試環境與本機開發資料庫分離。
+- 綠界整合必須支援測試環境、回呼模擬與正式環境切換。
 
 ### Quick Start
 
@@ -694,12 +695,19 @@ stateDiagram-v2
 git clone <repository-url> goravel-shopyou
 cd goravel-shopyou
 make up
+curl --fail http://localhost:3000/health
+make migrate
+make seed
 make migrate
 make seed
 make test
+make lint
+make down
 ```
 
-第一次執行 `make up` 會從 `.env.example` 建立被 Git 忽略的 `.env`，並以 Docker 產生本機 `APP_KEY`。服務啟動後可開啟 `http://localhost:3000` 與 `http://localhost:3000/health`。
+第一次執行 `make up` 會從 `.env.example` 建立被 Git 忽略的 `.env`，並以 Docker 產生本機 `APP_KEY`。`make up` 只會在容器啟動且 `/health` 回傳 HTTP 200 後退出。服務啟動後可開啟 `http://localhost:3000` 與 `http://localhost:3000/health`。
+
+2026-12-22 已在全新 detached worktree 驗證：首次 `make up`（包含影像建置、兩個乾淨 MariaDB volume、APP_KEY 產生與 health ready）耗時 187 秒，低於 10 分鐘；重複 Migration 與 Seed、完整測試、lint 及關閉流程皆退出 0。
 
 常用指令全部走 `Makefile`：
 
@@ -709,7 +717,14 @@ make test
 - `make fmt`、`make lint`、`make test`：在 Docker 執行格式、lint 與測試。
 - `make shell`：進入 App container shell。
 - `make reset CONFIRM_RESET=reset-all-data`：明確確認後才會刪除開發 volume；單獨執行 `make reset` 會拒絕操作。
-- 綠界整合必須支援測試環境、回呼模擬與正式環境切換。
+
+### 疑難排解
+
+- **Docker 無法連線**：先啟動 Docker Desktop，確認 `docker info` 可執行後再跑 `make up`。
+- **埠號衝突**：在 `.env` 調整 `APP_PORT`、`DB_HOST_PORT` 或 `DB_TEST_HOST_PORT`，不要關閉或刪除其他專案容器。
+- **舊 volume 造成 schema 不一致**：先保留資料並用 `make logs`／Migration 輸出定位；只有在確認是可刪除的本機開發資料時，才執行 `make reset CONFIRM_RESET=reset-all-data`。
+- **test MariaDB 未 healthy**：執行 `make logs` 與 `docker compose ps`；不要把測試改連到開發庫。`tests/testutil` 會拒絕相同的開發／測試資料庫設定。
+- **MariaDB 相容性測試失敗**：先確認 MariaDB 為 11.4、驅動為 `goravel/mysql`，保留失敗輸出並修正 Migration 或程式；不得用 Redis、不同驅動或隱藏錯誤的 fallback 繞過。
 
 ## 未來部署架構
 
