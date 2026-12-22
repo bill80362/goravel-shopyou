@@ -1,22 +1,15 @@
 package routes
 
 import (
-	"github.com/goravel/framework/contracts/http"
-	"github.com/goravel/framework/support"
-
-	"goravel/app/http/controllers"
 	"goravel/app/facades"
+	"goravel/app/http/controllers"
+	"goravel/app/services"
 )
 
 func Web() {
-	facades.Route().Get("/", func(ctx http.Context) http.Response {
-		return ctx.Response().View().Make("welcome.tmpl", map[string]any{
-			"version": support.Version,
-		})
-	})
+	homeController := controllers.NewHomeController()
+	healthController := controllers.NewHealthController(services.NewHealthService(facades.DB()))
 
-	facades.Route().Static("public", "./public")
-
-	userController := controllers.NewUserController()
-	facades.Route().Get("/users", userController.Index)
+	facades.Route().Get("/", homeController.Index)
+	facades.Route().Get("/health", healthController.Show)
 }
