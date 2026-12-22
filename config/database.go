@@ -2,29 +2,56 @@ package config
 
 import (
 	"github.com/goravel/framework/contracts/database/driver"
-	postgresfacades "github.com/goravel/postgres/facades"
+	mysqlfacades "github.com/goravel/mysql/facades"
 	"goravel/app/facades"
 )
 
 func init() {
 	config := facades.Config()
 	config.Add("database", map[string]any{
-		// Default database connection name
-		"default": config.Env("DB_CONNECTION"),
-		// Database connections
+		"default": config.Env("DB_CONNECTION", "mariadb"),
 		"connections": map[string]any{
-			"postgres": map[string]any{
+			"mariadb": map[string]any{
 				"host":     config.Env("DB_HOST"),
 				"port":     config.Env("DB_PORT"),
 				"database": config.Env("DB_DATABASE"),
 				"username": config.Env("DB_USERNAME"),
 				"password": config.Env("DB_PASSWORD"),
-				"sslmode":  "disable",
+				"charset":  "utf8mb4",
+				"loc":      "Asia/Taipei",
 				"singular": false,
 				"prefix":   "",
-				"schema":   config.Env("DB_SCHEMA", "public"),
 				"via": func() (driver.Driver, error) {
-					return postgresfacades.Postgres("postgres")
+					return mysqlfacades.Mysql("mariadb")
+				},
+			},
+			"mariadb_test": map[string]any{
+				"host":     config.Env("DB_TEST_HOST"),
+				"port":     config.Env("DB_TEST_PORT"),
+				"database": config.Env("DB_TEST_DATABASE"),
+				"username": config.Env("DB_TEST_USERNAME"),
+				"password": config.Env("DB_TEST_PASSWORD"),
+				"charset":  "utf8mb4",
+				"loc":      "Asia/Taipei",
+				"singular": false,
+				"prefix":   "",
+				"via": func() (driver.Driver, error) {
+					return mysqlfacades.Mysql("mariadb_test")
+				},
+			},
+			"cloud_sql_mysql": map[string]any{
+				"dsn":      config.Env("CLOUD_SQL_MYSQL_DSN"),
+				"host":     config.Env("CLOUD_SQL_MYSQL_HOST"),
+				"port":     config.Env("CLOUD_SQL_MYSQL_PORT", 3306),
+				"database": config.Env("CLOUD_SQL_MYSQL_DATABASE"),
+				"username": config.Env("CLOUD_SQL_MYSQL_USERNAME"),
+				"password": config.Env("CLOUD_SQL_MYSQL_PASSWORD"),
+				"charset":  "utf8mb4",
+				"loc":      "Asia/Taipei",
+				"singular": false,
+				"prefix":   "",
+				"via": func() (driver.Driver, error) {
+					return mysqlfacades.Mysql("cloud_sql_mysql")
 				},
 			},
 		},

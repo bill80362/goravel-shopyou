@@ -57,6 +57,23 @@ The system SHALL allow migrations and required infrastructure seeds to run twice
 - **AND** the initial seed registry creates no fictitious business data
 - **AND** the infrastructure state remains valid
 
+### Requirement: Environment-selectable MySQL-compatible backend
+
+The system SHALL select the active MySQL-compatible database connection from `DB_CONNECTION`, defaulting to `mariadb`, and SHALL reserve a `cloud_sql_mysql` connection configured entirely through environment values.
+
+#### Scenario: MariaDB default
+
+- **WHEN** `DB_CONNECTION` is unset or set to `mariadb`
+- **THEN** the application uses the local or self-hosted MariaDB connection configuration
+- **AND** no Cloud SQL setting is required
+
+#### Scenario: Future Cloud SQL selection
+
+- **WHEN** deployment configuration sets `DB_CONNECTION=cloud_sql_mysql`
+- **THEN** the application resolves Cloud SQL for MySQL host/port/database/credential or DSN values from environment configuration
+- **AND** business code does not need a database-provider change
+- **AND** enabling this selection in production remains blocked until a separate Cloud SQL integration and migration proposal passes its tests
+
 ### Requirement: Health endpoint
 
 The system SHALL expose `GET /health` and report database readiness without leaking connection details.

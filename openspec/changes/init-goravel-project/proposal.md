@@ -13,6 +13,7 @@ ShopYou currently has requirements but no application, local environment, tests,
 - Add repeatable Make targets for lifecycle, migrations, seeds, tests, formatting, linting, and logs.
 - Pin formatting and lint tooling and add CI that runs tests and linting only.
 - Add `.env.example`, OpenSpec, and VS Code/Copilot development configuration.
+- Reserve environment-selectable `mariadb` and `cloud_sql_mysql` connections so a future Cloud SQL migration does not change business code.
 - Document a 10-minute first-run Quick Start in the root README.
 
 ## Scope
@@ -34,6 +35,7 @@ Out of scope:
 - Payment, logistics, invoice, notification, MCP, or other external integrations.
 - Redis or any other cache/queue infrastructure.
 - Cloud Run deployment, production migration jobs, backups, or monitoring.
+- Enabling Cloud SQL, installing a Cloud SQL connector, or migrating production data.
 
 ## Impacted Areas
 
@@ -61,6 +63,7 @@ Out of scope:
 - `go test ./...` and pinned `golangci-lint` pass locally and in GitHub Actions.
 - `.env` and real credentials are ignored and `.env.example` contains placeholders only.
 - No Redis service, Cloud Run deployment, authentication, or business-domain table is introduced.
+- Cloud SQL is represented only by environment configuration; `DB_CONNECTION=mariadb` remains the default.
 
 ## Dependencies
 

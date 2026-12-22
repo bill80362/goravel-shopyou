@@ -1,7 +1,10 @@
 package config
 
 import (
+	"github.com/goravel/framework/contracts/cache"
+
 	"goravel/app/facades"
+	databasecache "goravel/app/storage/database/cache"
 )
 
 func init() {
@@ -12,7 +15,7 @@ func init() {
 		// This option controls the default cache connection that gets used while
 		// using this caching library. This connection is used when another is
 		// not explicitly specified when executing a given caching function.
-		"default": "memory",
+		"default": config.Env("CACHE_STORE", "database"),
 
 		// Cache Stores
 		//
@@ -23,6 +26,12 @@ func init() {
 		"stores": map[string]any{
 			"memory": map[string]any{
 				"driver": "memory",
+			},
+			"database": map[string]any{
+				"driver": "custom",
+				"via": func() (cache.Driver, error) {
+					return databasecache.New(facades.DB(), facades.Log()), nil
+				},
 			},
 		},
 

@@ -11,7 +11,7 @@ ShopYou 是以 Goravel 開發的購物車網站，目標是提供完整的商品
 - 使用繁體中文與新台幣（TWD）。
 - 後台與前台採用不同介面，但共用同一套業務領域與資料模型。
 - 未來可透過 GitHub Actions 部署至 Google Cloud Run。
-- 每個租戶使用獨立的 Cloud Run 服務與環境變數設定；資料庫初期共用一台自架 MariaDB VM、每租戶一個 database，未來可逐租戶搬移至獨立 VM 或 Cloud SQL。
+- 每個租戶使用獨立的 Cloud Run 服務與環境變數設定；資料庫初期共用一台自架 MariaDB VM、每租戶一個 database，未來可逐租戶搬移至獨立 VM 或 Cloud SQL for MySQL。
 
 ## 目前狀態
 
@@ -273,12 +273,12 @@ ShopYou 是以 Goravel 開發的購物車網站，目標是提供完整的商品
 
 - 語言：Go 1.26.12 建置（2026-12-22 定版；Goravel 1.18 官方對應 Go 1.25，`go.mod` 的 `go` 指令維持框架要求，升級 Go／Goravel 走大更新提案，Goravel 1.19 出版後再一起升）。
 - Web 框架：Goravel v1.18.1（`go.mod` 鎖版）。
-- 資料庫：MariaDB 11.4 LTS（支援至 2029-05-29），初期預算考量自架於 Google Compute Engine VM（`asia-east1`，初步評估 e2-small 起），不使用 Cloud SQL；本機 Docker 使用 `mariadb:11.4` 與正式一致。
+- 資料庫：初期使用 MariaDB 11.4 LTS（支援至 2029-05-29），預算考量自架於 Google Compute Engine VM（`asia-east1`，初步評估 e2-small 起）；本機 Docker 使用 `mariadb:11.4` 與正式一致。後期可切換至 Cloud SQL for MySQL，兩者共用 `goravel/mysql` 與 MySQL 相容 SQL，透過 `.env` 的 `DB_CONNECTION` 選擇 `mariadb` 或 `cloud_sql_mysql`，避免業務程式依賴固定資料庫供應商。
 - Goravel 官方僅支援 MySQL、無 MariaDB 專屬驅動，第一版以 `goravel/mysql` 驅動連 MariaDB，屬非官方支援組合；`init-goravel-project` 必須驗證 Migration、JSON 欄位、佇列／Session 表與交易行為，驗證不過需回頭評估改回 MySQL。
 - 部署：Google Cloud Run（每租戶獨立服務）。
 - CI/CD：GitHub Actions。
 - 程式碼格式與 lint：gofmt＋golangci-lint v2.16.0，版本鎖在 CI 與 Makefile，本機與 CI 同版。
-- 第一版不使用 Redis：佇列、快取與 Session 都走 MariaDB 資料庫，本機 Docker Compose 與 Cloud Run 都不包 Redis sidecar；未來真的需要共用快取或高效能佇列，再以獨立提案評估 Memorystore for Redis。
+- 第一版不使用 Redis：佇列、快取與 Session 都走目前 `DB_CONNECTION` 選定的 MySQL 相容資料庫；初期為 MariaDB，後期切換 Cloud SQL for MySQL 後仍沿用相同模式。本機 Docker Compose 與 Cloud Run 都不包 Redis sidecar；未來真的需要共用快取或高效能佇列，再以獨立提案評估 Memorystore for Redis。
 - 背景工作第一版採簡單作法：工作寫入資料庫 `jobs` 表（狀態、重試次數、失敗原因以資料庫為準，供後台異常中心查詢），Cloud Scheduler 每分鐘觸發 Worker 撈取待執行工作，本機用同一個 Worker 指令跑，行為一致；通知等工作最多延遲約 1 分鐘。第一版不使用 Cloud Tasks，未來需要即時觸發時再評估以 Cloud Tasks 送 job ID 叫醒 Worker，狀態仍以資料庫為準。
 
 ### 資料庫關聯原則
@@ -639,12 +639,12 @@ stateDiagram-v2
 
 ## 未來多租戶原則
 
-多租戶採「應用隔離、資料庫初期共用 VM 分 database」：不是所有租戶共用同一個資料庫，也不在核心資料表加 `tenant_id`；初期為預算考量共用一台自架 MariaDB VM，每租戶一個 database 與專屬資料庫帳號（權限只限自己的 database），租戶成長或有隔離需求時，可逐租戶搬移至獨立 VM 或 Cloud SQL，程式不需改版。共用 VM 是單點故障：一台 VM 故障會影響其上所有租戶，初期接受此取捨。
+多租戶採「應用隔離、資料庫初期共用 VM 分 database」：不是所有租戶共用同一個資料庫，也不在核心資料表加 `tenant_id`；初期為預算考量共用一台自架 MariaDB VM，每租戶一個 database 與專屬資料庫帳號（權限只限自己的 database），租戶成長或有隔離需求時，可逐租戶搬移至獨立 MariaDB VM 或 Cloud SQL for MySQL，程式不需改版。共用 VM 是單點故障：一台 VM 故障會影響其上所有租戶，初期接受此取捨。
 
 每位租戶各自擁有：
 
 - 獨立的 Cloud Run 服務。
-- 獨立的 database 與資料庫帳號（初期共用 MariaDB VM，未來可搬移至獨立執行個體）。
+- 獨立的 database 與資料庫帳號（初期共用 MariaDB VM，未來可搬移至獨立執行個體或 Cloud SQL for MySQL）。
 - 獨立的 `.env`／Secret Manager 設定。
 - 獨立的綠界商店參數。
 - 獨立的網域、品牌與版型設定。
@@ -660,7 +660,9 @@ stateDiagram-v2
 - `APP_URL`：公開網址。
 - `SHOP_THEME`：前台版型。
 - `MODULE_SETTINGS_PASSWORD`：模組設定修改密碼，只存於 `.env`／Secret Manager。
-- 資料庫連線與 MariaDB 憑證（每租戶專屬帳號）。
+- `DB_CONNECTION`：目前預設 `mariadb`；後期正式切換 Cloud SQL for MySQL 時改為 `cloud_sql_mysql`。
+- MariaDB 連線與每租戶專屬憑證。
+- Cloud SQL for MySQL 的 instance、DSN／主機、database 與每租戶憑證；正式密鑰只存於 `.env`／Secret Manager。
 - Session／Cookie 與加密金鑰。
 - 綠界金流與物流商店設定。
 - 郵件／通知服務設定。
@@ -672,6 +674,8 @@ stateDiagram-v2
 ## 本機開發原則
 
 - 第一階段以本機 MariaDB 開發。
+- 初期正式環境使用 MariaDB VM；後期可切換 Cloud SQL for MySQL，切換只透過環境設定選擇資料庫 Provider，不修改業務程式。
+- Cloud SQL 必須另走大更新提案，完成連線方式、Private IP／Unix socket、IAM、Migration 與資料搬遷驗收後，才可把正式環境 `DB_CONNECTION` 改為 `cloud_sql_mysql`；僅預先保留設定入口不代表已啟用 Cloud SQL。
 - 本機以 Docker Compose 提供 Goravel、MariaDB（`mariadb:11.4`）、測試資料庫與本機媒體儲存，不含 Redis。
 - 提供可重現的一鍵啟動、停止、Migration、Seed、測試與日誌查看命令。
 - Docker 映像版本、MariaDB 版本與 Node／Go 相關版本需固定，避免本機與 CI 環境不一致。

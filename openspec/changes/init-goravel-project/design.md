@@ -152,6 +152,8 @@ The application uses environment-driven configuration and only exposes infrastru
 
 The development and test databases are separate MariaDB 11.4 containers. The development service is stable across normal starts and is reset only by an explicit destructive Make target. The test service may use a temporary table/data location and is reset before integration tests.
 
+Application code selects the active MySQL-compatible connection through `DB_CONNECTION`. This foundation uses `mariadb` by default and pre-registers a `cloud_sql_mysql` connection that reads Cloud SQL for MySQL host/port/database/credential or DSN placeholders from the environment. No Cloud SQL client, network path, or production migration is enabled in this proposal. A future large-change proposal must verify Private IP or Unix socket connectivity, authentication, IAM, migrations, data migration, rollback, backups, and monitoring before changing production `DB_CONNECTION` to `cloud_sql_mysql`.
+
 Compatibility tests must prove:
 
 1. Migrations can apply and roll back without error.

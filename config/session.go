@@ -1,10 +1,12 @@
 package config
 
 import (
+	contractssession "github.com/goravel/framework/contracts/session"
 	"github.com/goravel/framework/support/path"
 	"github.com/goravel/framework/support/str"
 
 	"goravel/app/facades"
+	databasesession "goravel/app/storage/database/session"
 )
 
 func init() {
@@ -15,13 +17,19 @@ func init() {
 		// This option controls the default session "driver" that will be used on
 		// requests. By default, we will use the lightweight file session driver, but you
 		// may specify any of the other wonderful drivers provided here.
-		"default": "file",
+		"default": config.Env("SESSION_DRIVER", "database"),
 
 		// Session drivers
 		// Available Drivers: "file", "custom"
 		"drivers": map[string]any{
 			"file": map[string]any{
 				"driver": "file",
+			},
+			"database": map[string]any{
+				"driver": "custom",
+				"via": func() (contractssession.Driver, error) {
+					return databasesession.New(facades.DB()), nil
+				},
 			},
 		},
 

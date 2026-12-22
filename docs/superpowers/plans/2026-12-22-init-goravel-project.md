@@ -15,6 +15,7 @@
 - Goravel is locked to v1.18.1; upgrading Go or Goravel requires a future large-change proposal.
 - The build image uses Go 1.26.12 while `go.mod` keeps the Go version required by Goravel.
 - Development and test databases use MariaDB 11.4 LTS through `goravel/mysql`.
+- `DB_CONNECTION` defaults to `mariadb`; `cloud_sql_mysql` is reserved through environment configuration but is not enabled or tested against production in this change.
 - Cache, queue, and session state use MariaDB; Redis is forbidden.
 - All Go, MariaDB, migration, seed, test, lint, and formatting operations run inside Docker; host-native Go/MariaDB execution is not supported.
 - No business-domain migration, authentication, AdminLTE, theme, external integration, or Cloud Run deployment belongs to this change.
