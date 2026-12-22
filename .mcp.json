@@ -1,0 +1,30 @@
+{
+	"mcpServers": {
+		"database": {
+			"type": "stdio",
+			"command": "${DB_MCP_COMMAND}",
+			"args": [
+				"--connection",
+				"${DB_MCP_READONLY_URL}",
+				"--readonly"
+			],
+			"tools": [
+				"*"
+			]
+		},
+		"github": {
+			"type": "stdio",
+			"command": "npx",
+			"args": [
+				"-y",
+				"@modelcontextprotocol/server-github"
+			],
+			"tools": [
+				"*"
+			],
+			"env": {
+				"GITHUB_TOKEN": "${GITHUB_TOKEN}"
+			}
+		}
+	}
+}

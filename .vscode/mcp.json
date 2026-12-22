@@ -1,24 +1,4 @@
 {
   "servers": {
-    "github": {
-      "type": "stdio",
-      "command": "npx",
-      "args": [
-        "-y",
-        "@modelcontextprotocol/server-github"
-      ],
-      "env": {
-        "GITHUB_TOKEN": "${env:GITHUB_TOKEN}"
-      }
-    },
-    "database": {
-      "type": "stdio",
-      "command": "${env:DB_MCP_COMMAND}",
-      "args": [
-        "--connection",
-        "${env:DB_MCP_READONLY_URL}",
-        "--readonly"
-      ]
-    }
   }
 }
