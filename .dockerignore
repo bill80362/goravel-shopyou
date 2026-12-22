@@ -1,0 +1,15 @@
+.git
+.github
+.superpowers
+.env
+.idea
+.vscode
+coverage
+storage
+tmp
+bin
+Dockerfile
+compose.yaml
+README.md
+docs
+openspec

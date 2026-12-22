@@ -1,0 +1,9 @@
+{
+  "chat.useAgentsMdFile": true,
+  "editor.formatOnSave": true,
+  "go.formatTool": "gofmt",
+  "go.toolsManagement.autoUpdate": false,
+  "files.exclude": {
+    "**/.superpowers": true
+  }
+}
