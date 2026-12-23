@@ -2,7 +2,7 @@
 
 ShopYou 是以 Goravel 開發的購物車網站，目標是提供完整的商品瀏覽、會員、購物車、結帳、金流、物流與後台管理能力。
 
-> 本文件是開發者自己的需求與架構基準，用於記錄已確認規則、待確認事項與開發順序；目前仍在需求整理階段，尚未開始建立 Goravel 專案或製作 HTML。初步階段先維持單一文件，不拆分檔案。
+> 本文件是 ShopYou 的需求與架構真實來源，用於記錄已確認規則、待確認事項與開發順序；專案地基已完成，業務功能依 OpenSpec 提案順序逐項實作。
 
 ## 專案目標
 
@@ -15,11 +15,10 @@ ShopYou 是以 Goravel 開發的購物車網站，目標是提供完整的商品
 
 ## 目前狀態
 
-目前專案以需求整理為優先：
-
-- 先定義功能、邊界、架構與驗收條件。
-- 目前尚未建立 HTML、前端頁面或 Goravel 應用程式。
-- 原型、畫面與程式碼只會在需求提案確認後開始製作。
+- `init-goravel-project` 已完成：已建立 Goravel v1.18.1、Docker Compose、MariaDB 11.4 development／test databases、Migration／Seed、`/health`、最小 SSR placeholder、測試、lint、CI 與 AI 開發設定。
+- 專案地基已驗證可在全新環境中啟動，Migration／Seed 可重跑，真實 MariaDB 相容性測試通過。
+- 尚未開始會員驗證、商品、後台、購物車、訂單、金流、物流等業務功能。
+- 下一個功能提案依建議順序為 `add-member-auth`；實作前必須先建立並確認 OpenSpec artifacts。
 
 ## 第一版（MVP）已確認範圍
 

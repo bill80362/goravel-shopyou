@@ -5,7 +5,7 @@
 ## 真實來源
 
 - 產品、架構、安全性、多租戶與資料規則：[README.md](README.md)。
-- 目前實作提案與驗證需求：`openspec/changes/init-goravel-project/`。
+- 已生效的 capability 規格：`openspec/specs/`；進行中的實作提案與驗證需求：`openspec/changes/`。
 - 儲存庫層級的 AI 工作流程：本文件。較特定的 `.github/instructions/` 文件只適用於其符合的路徑。
 
 當要求與 README 或 OpenSpec 衝突時，必須先停止並釐清，再修改程式碼。
@@ -47,6 +47,15 @@ endpoint 必須保持精簡。不得在回應或日誌中揭露資料庫查詢�
 - 測試必須具決定性，且只能清理測試資料庫狀態。
 - 完成前必須執行 `make fmt`、`make test` 與 `make lint`。
 - 保留 `Dockerfile`、`Makefile`、`.golangci.yml` 與 CI 中的固定版本。
+
+## AI 模型與 token 成本
+
+- 主要規劃、架構判斷與複雜除錯預設使用 MAI Code 2。
+- 可獨立分派、步驟明確、重複性高或簡單的執行任務，優先使用 MAI Code 2 FLASH，以降低 token 與執行成本。
+- 先縮小讀取範圍、重用既有搜尋結果並平行處理獨立檢查；避免重複掃描整個 repository。
+- 優先執行涵蓋變更的最小測試、fmt 與 lint；只有目標驗證不足時才擴大範圍。
+- 節省成本不得省略需求確認、必要測試、安全檢查、錯誤處理或完成前驗證。
+- 遇到工具或模型不支援 FLASH 時，使用可用的低成本模型或直接執行；不得為了模型偏好增加重複工作。
 
 ## OpenSpec 工作流程
 
