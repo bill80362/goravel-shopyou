@@ -25,6 +25,7 @@ func Boot() contractsfoundation.Application {
 			routes.Web()
 			routes.Grpc()
 		}).
+		WithCommands(Commands).
 		WithProviders(Providers).
 		WithConfig(config.Boot).
 		Create()

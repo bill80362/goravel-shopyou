@@ -30,10 +30,10 @@
 
 ## 4. 主機端 Artisan 命令
 
-- [ ] 4.1 先確認 Goravel v1.18 console command 與 hidden prompt contract，並新增 `admin:create`、`admin:reset-password`、`admin:unlock` command tests；驗證命令註冊與 password 不出現在 argument 或 output 的測試先失敗。
-- [ ] 4.2 實作三個 Artisan commands，密碼只由 hidden prompt 取得，operator 由 runtime OS identity 注入；驗證有效、無效、重複建立與 unlock 命令測試通過。
-- [ ] 4.3 將 commands 註冊至 bootstrap／Artisan wiring，不加入 seed；驗證 Docker 內 `make shell` 可列出三個 commands 且 `make seed` 不建立管理員。
-- [ ] 4.4 新增 command secret-exposure 與 failure tests，覆蓋輸出、log 與 audit；驗證明文密碼、hash、Session ID 與 cookie 不出現。
+- [x] 4.1 先確認 Goravel v1.18 console command 與 hidden prompt contract，並新增 `admin:create`、`admin:reset-password`、`admin:unlock` command tests；驗證命令註冊與 password 不出現在 argument 或 output 的測試先失敗。
+- [x] 4.2 實作三個 Artisan commands，密碼只由 hidden prompt 取得，operator 由 runtime OS identity 注入；驗證有效、無效、重複建立與 unlock 命令測試通過。
+- [x] 4.3 將 commands 註冊至 bootstrap／Artisan wiring，不加入 seed；驗證 Docker 內 `make shell` 可列出三個 commands 且 `make seed` 不建立管理員。
+- [x] 4.4 新增 command secret-exposure 與 failure tests，覆蓋輸出、log 與 audit；驗證明文密碼、hash、Session ID 與 cookie 不出現。
 
 ## 5. 設定、路由 wiring 與文件
 
