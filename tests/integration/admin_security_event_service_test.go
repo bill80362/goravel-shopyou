@@ -27,12 +27,12 @@ func TestAdminSecurityEventSanitizesSensitiveMetadata(t *testing.T) {
 		"success",
 		services.AdminSecurityActor{Type: "admin", ID: "1"},
 		map[string]any{
-			"password": "PlainPassword1",
-			"hash": "secret-hash",
+			"password":   "PlainPassword1",
+			"hash":       "secret-hash",
 			"session_id": "session-secret",
-			"cookie": "cookie-secret",
+			"cookie":     "cookie-secret",
 			"csrf_token": "csrf-secret",
-			"outcome": "allowed",
+			"outcome":    "allowed",
 		},
 	))
 

@@ -22,12 +22,12 @@ func (r *AdminSessionRepository) Create(session *models.AdminSession) error {
 		session.CreatedAt = now
 	}
 	id, err := r.database.Table("admin_sessions").InsertGetID(map[string]any{
-		"session_id": session.SessionID,
-		"admin_id": session.AdminID,
+		"session_id":    session.SessionID,
+		"admin_id":      session.AdminID,
 		"last_activity": session.LastActivity,
-		"expires_at": session.ExpiresAt,
-		"revoked_at": session.RevokedAt,
-		"created_at": session.CreatedAt,
+		"expires_at":    session.ExpiresAt,
+		"revoked_at":    session.RevokedAt,
+		"created_at":    session.CreatedAt,
 	})
 	if err != nil {
 		return err

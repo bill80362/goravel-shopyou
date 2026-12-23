@@ -22,13 +22,13 @@ type AdminCredentialsConfig struct {
 }
 
 type AdminCredentialsService struct {
-	database         db.DB
-	adminRepository  *repositories.AdminRepository
-	rateLimiter      *AdminRateLimiter
-	hasher           contracthash.Hash
-	config           AdminCredentialsConfig
-	now              func() time.Time
-	audit            *AdminSecurityEventService
+	database        db.DB
+	adminRepository *repositories.AdminRepository
+	rateLimiter     *AdminRateLimiter
+	hasher          contracthash.Hash
+	config          AdminCredentialsConfig
+	now             func() time.Time
+	audit           *AdminSecurityEventService
 }
 
 func NewAdminCredentialsService(
@@ -41,13 +41,13 @@ func NewAdminCredentialsService(
 	now func() time.Time,
 ) *AdminCredentialsService {
 	return &AdminCredentialsService{
-		database: database,
+		database:        database,
 		adminRepository: adminRepository,
-		rateLimiter: rateLimiter,
-		hasher: hasher,
-		config: config,
-		now: now,
-		audit: audit,
+		rateLimiter:     rateLimiter,
+		hasher:          hasher,
+		config:          config,
+		now:             now,
+		audit:           audit,
 	}
 }
 
@@ -73,7 +73,7 @@ func (s *AdminCredentialsService) Login(
 	if err == nil && s.hasher.Check(password, admin.PasswordHash) {
 		if err := s.rateLimiter.Clear(rateLimitKey); err != nil {
 			return nil, err
-	}
+		}
 		if s.audit != nil {
 			if err := s.audit.Record(
 				admin.ID,

@@ -34,7 +34,7 @@ func TestAdminCredentialsLoginLockAndClear(t *testing.T) {
 		rateLimiter,
 		facades.Hash(),
 		services.AdminCredentialsConfig{
-			LoginMaxFailures: 10,
+			LoginMaxFailures:  10,
 			LoginLockDuration: 15 * time.Minute,
 		},
 		nil,

@@ -38,10 +38,10 @@ func TestAdminMaintenanceCreateResetRevokeAndUnlock(t *testing.T) {
 
 	sessionRepository := repositories.NewAdminSessionRepository(database)
 	require.NoError(t, sessionRepository.Create(&models.AdminSession{
-		SessionID: "session-one",
-		AdminID: admin.ID,
+		SessionID:    "session-one",
+		AdminID:      admin.ID,
 		LastActivity: time.Unix(1700000000, 0).UTC(),
-		ExpiresAt: time.Unix(1700001800, 0).UTC(),
+		ExpiresAt:    time.Unix(1700001800, 0).UTC(),
 	}))
 
 	require.NoError(t, service.ResetPassword("shop-admin", "NewPassword1", "host-operator"))

@@ -13,7 +13,7 @@ import (
 type AdminContextKey struct{}
 
 type AdminSessionMiddleware struct {
-	sessionService *services.AdminSessionService
+	sessionService  *services.AdminSessionService
 	adminRepository *repositories.AdminRepository
 }
 
@@ -22,7 +22,7 @@ func NewAdminSessionMiddleware(
 	adminRepository *repositories.AdminRepository,
 ) *AdminSessionMiddleware {
 	return &AdminSessionMiddleware{
-		sessionService: sessionService,
+		sessionService:  sessionService,
 		adminRepository: adminRepository,
 	}
 }

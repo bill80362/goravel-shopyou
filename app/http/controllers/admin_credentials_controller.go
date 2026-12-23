@@ -19,7 +19,7 @@ func NewAdminCredentialsController(
 	sessionService *services.AdminSessionService,
 ) *AdminCredentialsController {
 	return &AdminCredentialsController{
-		service: service,
+		service:        service,
 		sessionService: sessionService,
 	}
 }

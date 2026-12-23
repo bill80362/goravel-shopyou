@@ -44,11 +44,11 @@
 
 ## 6. 整體驗證與交付
 
-- [ ] 6.1 執行 `make fmt`，驗證 Go source 皆為 gofmt 格式。
-- [ ] 6.2 執行 `make test`，驗證 feature、integration、infrastructure 與既有 member auth tests 全部通過。
-- [ ] 6.3 執行 `make lint`，驗證固定版 golangci-lint 通過且沒有未處理錯誤。
-- [ ] 6.4 執行 `make up`、`make migrate`、`make seed`、`/health` 與 admin command smoke flow；驗證 foundation contract、migration idempotency 與 Seed 無管理員憑證。
-- [ ] 6.5 對照 `admin-authentication` 每個 Requirement／Scenario 與 tests，確認 OpenSpec task、README 與實作一致。
+- [x] 6.1 執行 `make fmt`，驗證 Go source 皆為 gofmt 格式。
+- [x] 6.2 執行 `make test`，驗證 feature、integration、infrastructure 與既有 member auth tests 全部通過。
+- [x] 6.3 執行 `make lint`，驗證固定版 golangci-lint 通過且沒有未處理錯誤。
+- [x] 6.4 執行 `make up`、`make migrate`、`make seed`、`/health` 與 admin command smoke flow；驗證 foundation contract、migration idempotency 與 Seed 無管理員憑證。
+- [x] 6.5 對照 `admin-authentication` 每個 Requirement／Scenario 與 tests，確認 OpenSpec task、README 與實作一致。
 
 ## Workflow follow-up
 

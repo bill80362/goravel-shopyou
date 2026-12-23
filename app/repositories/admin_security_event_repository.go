@@ -16,12 +16,12 @@ func NewAdminSecurityEventRepository(database db.Tx) *AdminSecurityEventReposito
 
 func (r *AdminSecurityEventRepository) Create(event *models.AdminSecurityEvent) error {
 	id, err := r.database.Table("admin_security_events").InsertGetID(map[string]any{
-		"admin_id":   event.AdminID,
-		"actor_type": event.ActorType,
-		"actor_id":   event.ActorID,
-		"event":      event.Event,
-		"result":     event.Result,
-		"metadata":   event.Metadata,
+		"admin_id":    event.AdminID,
+		"actor_type":  event.ActorType,
+		"actor_id":    event.ActorID,
+		"event":       event.Event,
+		"result":      event.Result,
+		"metadata":    event.Metadata,
 		"occurred_at": event.OccurredAt,
 	})
 	if err != nil {

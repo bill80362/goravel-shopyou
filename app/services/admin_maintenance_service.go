@@ -28,9 +28,9 @@ func NewAdminMaintenanceService(
 ) *AdminMaintenanceService {
 	return &AdminMaintenanceService{
 		database: database,
-		hasher: hasher,
-		audit: audit,
-		now: now,
+		hasher:   hasher,
+		audit:    audit,
+		now:      now,
 	}
 }
 
@@ -62,7 +62,7 @@ func (s *AdminMaintenanceService) CreateAdmin(
 			return ErrAdminAlreadyExists
 		}
 		admin = &models.Admin{
-			Account: normalizedAccount,
+			Account:      normalizedAccount,
 			PasswordHash: passwordHash,
 		}
 		if err := adminRepository.Create(admin); err != nil {

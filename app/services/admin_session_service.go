@@ -25,20 +25,20 @@ func NewAdminSessionService(
 	now func() time.Time,
 ) *AdminSessionService {
 	return &AdminSessionService{
-		repository: repository,
+		repository:  repository,
 		idleTimeout: idleTimeout,
-		now: now,
+		now:         now,
 	}
 }
 
 func (s *AdminSessionService) Start(adminID uint64, sessionID string) (*models.AdminSession, error) {
 	now := s.currentTime()
 	session := &models.AdminSession{
-		SessionID: sessionID,
-		AdminID: adminID,
+		SessionID:    sessionID,
+		AdminID:      adminID,
 		LastActivity: now,
-		ExpiresAt: now.Add(s.idleTimeout),
-		CreatedAt: now,
+		ExpiresAt:    now.Add(s.idleTimeout),
+		CreatedAt:    now,
 	}
 	if err := s.repository.Create(session); err != nil {
 		return nil, err
