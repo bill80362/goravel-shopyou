@@ -4,7 +4,7 @@
 
 - [x] 1.1 先新增 Admin unit tests，覆蓋帳號 trim／大小寫正規化、至少 8 碼英數密碼、空帳號與無效密碼；驗證 `make test` 的新增 tests 先失敗。
 - [x] 1.2 先新增 migration integration tests，覆蓋 `admins`、`admin_sessions`、`admin_rate_limits`、`admin_security_events` tables／indexes、唯一管理員帳號、migration rollback 與無 foreign keys；驗證新增 tests 先因缺少 schema 失敗。
-- [ ] 1.3 新增 idempotent MariaDB migration，建立管理員驗證四表與必要 unique／index；驗證 migration integration tests 通過且 `make migrate` 可重跑。
+- [x] 1.3 新增 idempotent MariaDB migration，建立管理員驗證四表與必要 unique／index；驗證 migration integration tests 通過且 `make migrate` 可重跑。
 - [ ] 1.4 新增 `Admin`、Session、rate-limit、security-event models 與 repositories，另加 deterministic test cleanup helpers；驗證 repository tests 只清理 `mariadb-test` 且一般查詢可用。
 - [ ] 1.5 新增並發建立唯一管理員的 integration test；驗證兩個併發請求只能留下一筆管理員且 loser 不覆寫原資料。
 
