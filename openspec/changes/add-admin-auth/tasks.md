@@ -37,10 +37,10 @@
 
 ## 5. 設定、路由 wiring 與文件
 
-- [ ] 5.1 新增 `ADMIN_SESSION_IDLE_MINUTES`、`ADMIN_LOGIN_MAX_FAILURES`、`ADMIN_LOGIN_LOCK_MINUTES` infrastructure config tests；驗證預設為 30、10、15 且 `.env.example` 不包含管理員帳號或密碼。
-- [ ] 5.2 實作 `config/admin_auth.go`、`.env.example` placeholders 與 routes wiring；驗證設定測試及既有 member／health routes 測試通過。
-- [ ] 5.3 更新 `README.md` 目前狀態、單一管理員登入 policy、Docker 內 command 使用方式及不提供 Web 密碼重設；驗證文件命令只使用 Makefile／專案 launcher，且無預設帳號或密碼。
-- [ ] 5.4 新增 security regression tests，掃描 admin HTTP response、command output、audit metadata 與 log；驗證密碼、hash、Session ID、cookie、CSRF token 不外洩。
+- [x] 5.1 新增 `ADMIN_SESSION_IDLE_MINUTES`、`ADMIN_LOGIN_MAX_FAILURES`、`ADMIN_LOGIN_LOCK_MINUTES` infrastructure config tests；驗證預設為 30、10、15 且 `.env.example` 不包含管理員帳號或密碼。
+- [x] 5.2 實作 `config/admin_auth.go`、`.env.example` placeholders 與 routes wiring；驗證設定測試及既有 member／health routes 測試通過。
+- [x] 5.3 更新 `README.md` 目前狀態、單一管理員登入 policy、Docker 內 command 使用方式及不提供 Web 密碼重設；驗證文件命令只使用 Makefile／專案 launcher，且無預設帳號或密碼。
+- [x] 5.4 新增 security regression tests，掃描 admin HTTP response、command output、audit metadata 與 log；驗證密碼、hash、Session ID、cookie、CSRF token 不外洩。
 
 ## 6. 整體驗證與交付
 
