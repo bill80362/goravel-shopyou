@@ -18,8 +18,19 @@ ShopYou 是以 Goravel 開發的購物車網站，目標是提供完整的商品
 - `init-goravel-project` 已完成：已建立 Goravel v1.18.1、Docker Compose、MariaDB 11.4 development／test databases、Migration／Seed、`/health`、最小 SSR placeholder、測試、lint、CI 與 AI 開發設定。
 - 專案地基已驗證可在全新環境中啟動，Migration／Seed 可重跑，真實 MariaDB 相容性測試通過。
 - `add-member-auth` 已完成本機實作與驗證：包含 Email／密碼註冊、登入、驗證信、密碼重設、LINE Login、Session、rate limit、reCAPTCHA gate、會員資料、停用與匿名化。
-- 商品、後台、購物車、訂單、金流、物流等業務功能尚未開始。
-- 下一個功能提案依建議順序為 `add-admin-auth`；會員功能仍待 code review 與 OpenSpec 封存後成為已生效主規格。
+- `add-admin-auth` 已建立本機管理員驗證邊界：單一超級管理員、獨立 Session／rate-limit／audit、主機端建立／重設／解除鎖定命令與最小 `/admin/login`、`/admin/status` 頁面。
+- 商品、購物車、訂單、金流、物流等業務功能尚未開始。
+- 管理員帳號與密碼不得寫入程式、Seed、`.env.example`、HTTP response、一般 log 或 audit metadata。
+
+### 管理員主機命令
+
+管理員只可由 Docker 內主機命令建立或維護，不提供公開 Web 帳號建立或密碼重設：
+
+- 建立唯一管理員：`make shell`，然後執行 `go run . artisan admin:create`
+- 重設密碼：`make shell`，然後執行 `go run . artisan admin:reset-password`
+- 解除登入鎖定：`make shell`，然後執行 `go run . artisan admin:unlock`
+
+密碼只由 hidden prompt 輸入，不接受密碼 command argument。若尚未建立管理員，先執行 `make migrate` 再執行建立命令。
 
 ## 第一版（MVP）已確認範圍
 

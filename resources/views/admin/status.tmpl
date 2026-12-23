@@ -1,0 +1,17 @@
+{{ define "admin/status.tmpl" }}
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+	<meta charset="utf-8">
+	<title>管理員狀態</title>
+</head>
+<body>
+	<h1>管理員狀態</h1>
+	<p>帳號：{{ .account }}</p>
+	<form method="post" action="/admin/logout">
+		<input type="hidden" name="_token" value="{{ .csrfToken }}">
+		<button type="submit">登出</button>
+	</form>
+</body>
+</html>
+{{ end }}
