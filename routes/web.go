@@ -176,6 +176,42 @@ func Web() {
 		memberSessionService,
 		lineLoginService,
 	)
+	adminDatabase := facades.DB()
+	adminAuditService := services.NewAdminSecurityEventService(
+		repositories.NewAdminSecurityEventRepository(adminDatabase),
+		time.Now,
+	)
+	adminSessionService := services.NewAdminSessionService(
+		repositories.NewAdminSessionRepository(adminDatabase),
+		time.Duration(facades.Config().GetInt("admin_auth.session_idle_minutes"))*time.Minute,
+		time.Now,
+	)
+	adminCredentialsService := services.NewAdminCredentialsService(
+		adminDatabase,
+		repositories.NewAdminRepository(adminDatabase),
+		services.NewAdminRateLimiter(
+			repositories.NewAdminRateLimitRepository(adminDatabase),
+			time.Now,
+		),
+		facades.Hash(),
+		services.AdminCredentialsConfig{
+			LoginMaxFailures:  uint64(facades.Config().GetInt("admin_auth.login_max_failures")),
+			LoginLockDuration: time.Duration(facades.Config().GetInt("admin_auth.login_lock_minutes")) * time.Minute,
+		},
+		adminAuditService,
+		time.Now,
+	)
+	adminAuthPageController := controllers.NewAdminAuthPageController()
+	adminCredentialsController := controllers.NewAdminCredentialsController(
+		adminCredentialsService,
+		adminSessionService,
+	)
+	adminStatusController := controllers.NewAdminStatusController()
+	adminSessionMiddleware := membermiddleware.NewAdminSessionMiddleware(
+		adminSessionService,
+		repositories.NewAdminRepository(adminDatabase),
+	)
+	guestAdminMiddleware := membermiddleware.NewGuestAdminMiddleware(adminSessionService)
 	memberSessionMiddleware := membermiddleware.NewMemberSessionMiddleware(
 		memberSessionService,
 		repositories.NewMemberRepository(memberDatabase),
@@ -255,6 +291,22 @@ func Web() {
 	facades.Route().Get("/line/login", lineLoginController.Begin)
 	facades.Route().Get("/line/callback", lineLoginController.Callback)
 	facades.Route().Get("/line/bind/{token}", lineLoginController.VerifyBinding)
+	facades.Route().Middleware(guestAdminMiddleware).Get(
+		"/admin/login",
+		adminAuthPageController.Login,
+	)
+	facades.Route().Middleware(guestAdminMiddleware).Post(
+		"/admin/login",
+		adminCredentialsController.Login,
+	)
+	facades.Route().Middleware(adminSessionMiddleware).Post(
+		"/admin/logout",
+		adminCredentialsController.Logout,
+	)
+	facades.Route().Middleware(adminSessionMiddleware).Get(
+		"/admin/status",
+		adminStatusController.Show,
+	)
 }
 
 func memberAuthThreshold(value string) float64 {

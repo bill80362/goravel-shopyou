@@ -1,0 +1,20 @@
+{{ define "admin/login.tmpl" }}
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+	<meta charset="utf-8">
+	<title>管理員登入</title>
+</head>
+<body>
+	<h1>管理員登入</h1>
+	<form method="post" action="/admin/login">
+		<input type="hidden" name="_token" value="{{ .csrfToken }}">
+		<label for="account">帳號</label>
+		<input id="account" name="account" type="text" autocomplete="username" required>
+		<label for="password">密碼</label>
+		<input id="password" name="password" type="password" autocomplete="current-password" required>
+		<button type="submit">登入</button>
+	</form>
+</body>
+</html>
+{{ end }}

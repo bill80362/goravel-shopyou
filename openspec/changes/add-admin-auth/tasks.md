@@ -22,11 +22,11 @@
 
 - [x] 3.1 先新增 AdminSessionService tests，覆蓋一般 30 分鐘 sliding expiry、Touch、過期、撤銷、登出與密碼重設後全部失效；驗證新增 tests 先失敗。
 - [x] 3.2 實作 AdminSessionService／repository 並使用可注入 clock；驗證 unit 與 MariaDB integration tests 通過。
-- [ ] 3.3 先新增 middleware feature tests，覆蓋有效 `admin_id` 載入 context、過期／撤銷／不存在 admin 拒絕、會員 Session 不授權及 handler 不執行；驗證新增 tests 先失敗。
+- [x] 3.3 先新增 middleware feature tests，覆蓋有效 `admin_id` 載入 context、過期／撤銷／不存在 admin 拒絕、會員 Session 不授權及 handler 不執行；驗證新增 tests 先失敗。
 - [x] 3.4 實作 `admin:session` 與 `admin:guest` middleware，於有效請求更新 last activity／expiry；驗證 middleware feature tests 通過且 member routes 行為不變。
-- [ ] 3.5 先新增 `/admin/login`、`POST /admin/login`、`POST /admin/logout` 與 `/admin/status` feature tests，覆蓋 200／302、CSRF、一般化錯誤、沒有 remember-me、Session fixation 保護與已登入 redirect；驗證新增 tests 先失敗。
-- [ ] 3.6 實作管理員 auth／status controllers 與 Session helper，登入成功先 `Regenerate(true)` 再建立 metadata；驗證 feature tests 通過。
-- [ ] 3.7 新增繁體中文最小 `resources/views/admin/login.tmpl` 與 `status.tmpl`，不引入 AdminLTE；驗證頁面不顯示 remember-me、敏感值、AdminLTE 或 storefront layout。
+- [x] 3.5 先新增 `/admin/login`、`POST /admin/login`、`POST /admin/logout` 與 `/admin/status` feature tests，覆蓋 200／302、CSRF、一般化錯誤、沒有 remember-me、Session fixation 保護與已登入 redirect；驗證新增 tests 先失敗。
+- [x] 3.6 實作管理員 auth／status controllers 與 Session helper，登入成功先 `Regenerate(true)` 再建立 metadata；驗證 feature tests 通過。
+- [x] 3.7 新增繁體中文最小 `resources/views/admin/login.tmpl` 與 `status.tmpl`，不引入 AdminLTE；驗證頁面不顯示 remember-me、敏感值、AdminLTE 或 storefront layout。
 
 ## 4. 主機端 Artisan 命令
 
