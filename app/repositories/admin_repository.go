@@ -29,6 +29,7 @@ func (r *AdminRepository) Create(admin *models.Admin) error {
 	id, err := r.database.Table("admins").InsertGetID(map[string]any{
 		"account":       admin.Account,
 		"password_hash": admin.PasswordHash,
+		"singleton_key": "only-admin",
 		"created_at":    admin.CreatedAt,
 		"updated_at":    admin.UpdatedAt,
 	})

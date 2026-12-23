@@ -28,6 +28,10 @@ func TestAdminCredentialsLoginLockAndClear(t *testing.T) {
 	rateLimiter := services.NewAdminRateLimiter(rateRepository, func() time.Time {
 		return time.Unix(1700000000, 0).UTC()
 	})
+	auditRepository := repositories.NewAdminSecurityEventRepository(database)
+	audit := services.NewAdminSecurityEventService(auditRepository, func() time.Time {
+		return time.Unix(1700000000, 0).UTC()
+	})
 	service := services.NewAdminCredentialsService(
 		database,
 		adminRepository,
@@ -37,7 +41,7 @@ func TestAdminCredentialsLoginLockAndClear(t *testing.T) {
 			LoginMaxFailures:  10,
 			LoginLockDuration: 15 * time.Minute,
 		},
-		nil,
+		audit,
 		func() time.Time { return time.Unix(1700000000, 0).UTC() },
 	)
 
@@ -59,4 +63,12 @@ func TestAdminCredentialsLoginLockAndClear(t *testing.T) {
 	_, err = service.Login("missing-admin", "Abcdefg1", "203.0.113.13")
 	require.ErrorIs(t, err, services.ErrInvalidAdminCredentials)
 	require.False(t, strings.Contains(strings.ToLower(err.Error()), "missing"))
+
+	var eventCount int64
+	require.NoError(t, database.Select(
+		&eventCount,
+		"SELECT COUNT(*) FROM `admin_security_events` "+
+			"WHERE `event` IN ('admin_login_failed', 'admin_login_locked')",
+	))
+	require.Greater(t, eventCount, int64(1), "failed login and lock events must be audited")
 }

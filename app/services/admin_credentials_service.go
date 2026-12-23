@@ -63,6 +63,14 @@ func (s *AdminCredentialsService) Login(
 		return nil, err
 	}
 	if locked {
+		if s.audit != nil {
+			_ = s.audit.RecordAnonymous(
+				"admin_login_locked",
+				"denied",
+				AdminSecurityActor{Type: "anonymous"},
+				map[string]any{"key_hash": hashAdminRateLimitKey(rateLimitKey)},
+			)
+		}
 		return nil, ErrAdminRateLimited
 	}
 
@@ -94,6 +102,21 @@ func (s *AdminCredentialsService) Login(
 		s.config.LoginLockDuration,
 	); err != nil {
 		return nil, err
+	}
+	if s.audit != nil {
+		event := "admin_login_failed"
+		result := "denied"
+		isLocked, lockErr := s.rateLimiter.IsLocked(rateLimitKey)
+		if lockErr == nil && isLocked {
+			event = "admin_login_locked"
+			result = "locked"
+		}
+		_ = s.audit.RecordAnonymous(
+			event,
+			result,
+			AdminSecurityActor{Type: "anonymous"},
+			map[string]any{"key_hash": hashAdminRateLimitKey(rateLimitKey)},
+		)
 	}
 	return nil, ErrInvalidAdminCredentials
 }

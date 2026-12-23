@@ -64,6 +64,36 @@ func (s *AdminSecurityEventService) Record(
 	return s.repository.Create(record)
 }
 
+func (s *AdminSecurityEventService) RecordAnonymous(
+	event string,
+	result string,
+	actor AdminSecurityActor,
+	metadata map[string]any,
+) error {
+	safeMetadata, err := json.Marshal(sanitizeAdminSecurityMetadata(metadata))
+	if err != nil {
+		return err
+	}
+	actorID := actor.ID
+	var actorIDValue *string
+	if actorID != "" {
+		actorIDValue = &actorID
+	}
+	actorType := actor.Type
+	if actorType == "" {
+		actorType = "anonymous"
+	}
+	record := &models.AdminSecurityEvent{
+		ActorType:  actorType,
+		ActorID:    actorIDValue,
+		Event:      event,
+		Result:     result,
+		Metadata:   string(safeMetadata),
+		OccurredAt: s.currentTime(),
+	}
+	return s.repository.Create(record)
+}
+
 func sanitizeAdminSecurityMetadata(value map[string]any) map[string]any {
 	safe := make(map[string]any, len(value))
 	for key, item := range value {

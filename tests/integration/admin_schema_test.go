@@ -52,6 +52,27 @@ func TestAdminSchemaEnforcesUniqueAccount(t *testing.T) {
 	require.Error(t, err, "admin account must be unique")
 }
 
+func TestAdminSchemaEnforcesSingleAdminAcrossDifferentAccounts(t *testing.T) {
+	database := testutil.OpenTestDatabase(t)
+	migrateTestDatabase(t)
+
+	_, err := database.Insert(
+		"INSERT INTO `admins` (`account`, `password_hash`, `singleton_key`, `created_at`, `updated_at`) "+
+			"VALUES (?, ?, 'only-admin', NOW(), NOW())",
+		"first-admin",
+		"hash-one",
+	)
+	require.NoError(t, err)
+
+	_, err = database.Insert(
+		"INSERT INTO `admins` (`account`, `password_hash`, `singleton_key`, `created_at`, `updated_at`) "+
+			"VALUES (?, ?, 'only-admin', NOW(), NOW())",
+		"second-admin",
+		"hash-two",
+	)
+	require.Error(t, err, "different accounts must not create multiple admins")
+}
+
 func TestAdminMigrationCanRollbackAndReapply(t *testing.T) {
 	testutil.OpenTestDatabase(t)
 	migrateTestDatabase(t)

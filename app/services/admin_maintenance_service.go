@@ -64,6 +64,7 @@ func (s *AdminMaintenanceService) CreateAdmin(
 		admin = &models.Admin{
 			Account:      normalizedAccount,
 			PasswordHash: passwordHash,
+			SingletonKey: "only-admin",
 		}
 		if err := adminRepository.Create(admin); err != nil {
 			return err

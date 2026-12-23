@@ -21,6 +21,7 @@ func (c *AdminStatusController) Show(ctx contractshttp.Context) contractshttp.Re
 		return ctx.Response().Json(http.StatusUnauthorized, contractshttp.Json{"message": "未授權"})
 	}
 	return ctx.Response().View().Make("admin/status.tmpl", map[string]any{
-		"account": admin.Account,
+		"account":   admin.Account,
+		"csrfToken": ctx.Request().Session().Token(),
 	})
 }

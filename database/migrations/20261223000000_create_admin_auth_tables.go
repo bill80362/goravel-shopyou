@@ -18,9 +18,11 @@ func (r *M20261223000000CreateAdminAuthTables) Up() error {
 			table.ID()
 			table.String("account", 191)
 			table.String("password_hash", 255)
+			table.String("singleton_key", 32).Default("only-admin")
 			table.DateTimeTz("created_at").UseCurrent()
 			table.DateTimeTz("updated_at").UseCurrent()
 			table.Unique("account")
+			table.Unique("singleton_key")
 		}); err != nil {
 			return err
 		}

@@ -205,6 +205,7 @@ func Web() {
 	adminCredentialsController := controllers.NewAdminCredentialsController(
 		adminCredentialsService,
 		adminSessionService,
+		adminAuditService,
 	)
 	adminStatusController := controllers.NewAdminStatusController()
 	adminSessionMiddleware := membermiddleware.NewAdminSessionMiddleware(

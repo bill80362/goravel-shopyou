@@ -9,6 +9,7 @@ type Admin struct {
 	ID           uint64    `db:"id"`
 	Account      string    `db:"account"`
 	PasswordHash string    `db:"password_hash"`
+	SingletonKey string    `db:"singleton_key"`
 	CreatedAt    time.Time `db:"created_at"`
 	UpdatedAt    time.Time `db:"updated_at"`
 }
