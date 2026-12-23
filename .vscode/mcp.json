@@ -1,4 +1,11 @@
 {
   "servers": {
+    "shopyou-db-readonly": {
+      "type": "stdio",
+      "command": "${env:SHOPYOU_DB_MCP_COMMAND}",
+      "args": [
+        "--readonly"
+      ]
+    }
   }
 }

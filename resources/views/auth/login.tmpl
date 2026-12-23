@@ -1,0 +1,27 @@
+{{ define "auth/login.tmpl" }}
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>會員登入 - ShopYou</title>
+</head>
+<body>
+<main>
+    <h1>會員登入</h1>
+    <form method="post" action="/login">
+        <input type="hidden" name="_token" value="{{ .csrfToken }}">
+        <label>Email <input type="email" name="email" autocomplete="email" required></label>
+        <label>密碼 <input type="password" name="password" autocomplete="current-password" required></label>
+        <label><input type="checkbox" name="remember" value="1"> 記住我 30 天</label>
+        {{ if .recaptchaRequired }}
+        <input type="hidden" name="recaptcha_token">
+        <script src="https://www.google.com/recaptcha/api.js?render={{ .recaptchaSiteKey }}" async defer></script>
+        {{ end }}
+        <button type="submit">登入</button>
+    </form>
+    <p><a href="/password/reset">忘記密碼</a></p>
+</main>
+</body>
+</html>
+{{ end }}

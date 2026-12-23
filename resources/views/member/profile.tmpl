@@ -1,0 +1,37 @@
+{{ define "member/profile.tmpl" }}
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>會員資料 - ShopYou</title>
+</head>
+<body>
+<main>
+    <h1>會員資料</h1>
+    <p>已綁定 provider：{{ range .providers }}{{ . }} {{ end }}</p>
+    <form method="post" action="/member/profile">
+        <input type="hidden" name="_method" value="PATCH">
+        <input type="hidden" name="_token" value="{{ .csrfToken }}">
+        <label>姓名 <input name="name" value="{{ .name }}" required></label>
+        <label>手機 <input name="phone" value="{{ .phone }}" required></label>
+        <button type="submit">更新個人資料</button>
+    </form>
+    <form method="post" action="/member/email">
+        <input type="hidden" name="_method" value="PATCH">
+        <input type="hidden" name="_token" value="{{ .csrfToken }}">
+        <label>Email <input type="email" name="email" value="{{ .email }}" required></label>
+        <button type="submit">變更 Email</button>
+    </form>
+    <form method="post" action="/member/password">
+        <input type="hidden" name="_method" value="PATCH">
+        <input type="hidden" name="_token" value="{{ .csrfToken }}">
+        <label>目前密碼 <input type="password" name="current_password" autocomplete="current-password"></label>
+        <label>新密碼 <input type="password" name="password" autocomplete="new-password"></label>
+        <button type="submit">變更密碼</button>
+    </form>
+    <p><a href="/member/delete">刪除帳號</a></p>
+</main>
+</body>
+</html>
+{{ end }}

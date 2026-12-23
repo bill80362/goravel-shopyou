@@ -17,7 +17,7 @@
 - `DB_CONNECTION=mariadb` 為預設值。`cloud_sql_mysql` 僅透過環境設定預留，直到獨立的整合與移轉提案通過前都不得啟用。
 - 資料庫 cache、queue 與 session 狀態使用相容 MariaDB 的儲存方式；禁止使用 Redis。
 - 禁止資料庫外鍵約束。
-- 第一階段範圍不包含 authentication、商業領域 migrations、AdminLTE、storefront theme、外部服務整合或 Cloud Run 部署。
+- `init-goravel-project` foundation change 不包含 authentication、商業領域 migrations、AdminLTE、storefront theme、外部服務整合或 Cloud Run 部署；後續已核准 OpenSpec change 可逐項加入這些能力。
 
 ## 僅限 Docker 的命令
 

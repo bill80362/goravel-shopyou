@@ -1,0 +1,26 @@
+{{ define "member/delete.tmpl" }}
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>刪除帳號 - ShopYou</title>
+</head>
+<body>
+<main>
+    <h1>刪除帳號</h1>
+    <p>刪除帳號後無法復原。帳號會停用並匿名化，法定保存期間的歷史交易仍保留。</p>
+    <p>僅使用 LINE 登入的會員，必須先重新完成 LINE 身分驗證。</p>
+    <form method="post" action="/member/delete">
+        <input type="hidden" name="_token" value="{{ .csrfToken }}">
+        {{ if .hasPassword }}
+        <label>輸入目前密碼確認 <input type="password" name="password" autocomplete="current-password" required></label>
+        {{ else }}
+        <p>此帳號使用 LINE 登入，請先完成 <a href="/member/reauth/line">LINE 身分重新驗證</a>。</p>
+        {{ end }}
+        <button type="submit">確認刪除帳號</button>
+    </form>
+</main>
+</body>
+</html>
+{{ end }}

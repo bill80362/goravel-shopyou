@@ -1,0 +1,36 @@
+{{ define "auth/register.tmpl" }}
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>註冊會員 - ShopYou</title>
+</head>
+<body>
+<main>
+    <h1>註冊會員</h1>
+    <form method="post" action="/register">
+        <input type="hidden" name="_token" value="{{ .csrfToken }}">
+        <label>Email <input type="email" name="email" autocomplete="email" required></label>
+        <label>密碼 <input type="password" name="password" autocomplete="new-password" required></label>
+        <label>姓名 <input type="text" name="name" autocomplete="name" required></label>
+        <label>手機 <input type="tel" name="phone" autocomplete="tel" required></label>
+        <label>生日 <input type="date" name="birthday"></label>
+        <label>性別
+            <select name="gender">
+                <option value="">不提供</option>
+                <option value="female">女性</option>
+                <option value="male">男性</option>
+                <option value="other">其他</option>
+            </select>
+        </label>
+        {{ if .recaptchaRequired }}
+        <input type="hidden" name="recaptcha_token">
+        <script src="https://www.google.com/recaptcha/api.js?render={{ .recaptchaSiteKey }}" async defer></script>
+        {{ end }}
+        <button type="submit">建立會員</button>
+    </form>
+</main>
+</body>
+</html>
+{{ end }}

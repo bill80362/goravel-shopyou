@@ -17,8 +17,9 @@ ShopYou 是以 Goravel 開發的購物車網站，目標是提供完整的商品
 
 - `init-goravel-project` 已完成：已建立 Goravel v1.18.1、Docker Compose、MariaDB 11.4 development／test databases、Migration／Seed、`/health`、最小 SSR placeholder、測試、lint、CI 與 AI 開發設定。
 - 專案地基已驗證可在全新環境中啟動，Migration／Seed 可重跑，真實 MariaDB 相容性測試通過。
-- 尚未開始會員驗證、商品、後台、購物車、訂單、金流、物流等業務功能。
-- 下一個功能提案依建議順序為 `add-member-auth`；實作前必須先建立並確認 OpenSpec artifacts。
+- `add-member-auth` 已完成本機實作與驗證：包含 Email／密碼註冊、登入、驗證信、密碼重設、LINE Login、Session、rate limit、reCAPTCHA gate、會員資料、停用與匿名化。
+- 商品、後台、購物車、訂單、金流、物流等業務功能尚未開始。
+- 下一個功能提案依建議順序為 `add-admin-auth`；會員功能仍待 code review 與 OpenSpec 封存後成為已生效主規格。
 
 ## 第一版（MVP）已確認範圍
 
@@ -74,6 +75,12 @@ ShopYou 是以 Goravel 開發的購物車網站，目標是提供完整的商品
 - reCAPTCHA v3 屬於付費模組：先經模組設定授權啟用（收費後由系統供應方 key 入 `.env` 密碼開啟），未授權時前台不載入、後端不驗證，商家不能自行開啟。授權後，商家在系統設定調整功能開關與嚴謹度分數門檻：註冊與登入可分別開關、分別設定門檻（功能開關預設關閉、門檻預設 0.5，範圍 0.0～1.0，數字越高越嚴格）；調整需記錄操作者與時間。Site Key 可公開於前端，Secret Key 只存 `.env`／Secret Manager；未設定金鑰時功能開關不可開啟、後台顯示未設定。
 - 註冊與登入頻率限制（基本防濫用，不列付費模組）：同 IP 註冊每小時最多 5 次；Email 驗證信重送間隔至少 60 秒、同一帳號每日最多 5 次；會員登入連續失敗 10 次暫時鎖定 15 分鐘（以帳號＋IP 計算，登入成功後清除失敗計數），鎖定期間提示稍後再試、不洩漏帳號是否存在。限制數值為預設值，後台系統設定可調整。
 - reCAPTCHA 驗證結果需記錄 action、分數、通過／拒絕與時間（不記錄密碼），供商家依誤擋情況調整門檻；token 缺失或驗證失敗一律拒絕，Google 驗證服務逾時／無法連線時暫時放行並告警，避免 Google 故障導致全站無法註冊登入。
+
+會員驗證的可調預設值集中於 `MEMBER_*` environment variables。一般 Session 過期由 `MEMBER_SESSION_IDLE_MINUTES` 控制，`SESSION_LIFETIME` 只代表資料庫 Session GC 的最長保留上限；記住我由 `MEMBER_REMEMBER_DAYS` 控制。
+
+LINE Login 與 reCAPTCHA v3 預設都不啟用。`LINE_LOGIN_*` 只從環境設定讀取正式 provider 參數；`RECAPTCHA_LICENSED` 必須由模組授權流程開啟，未授權時前端不載入 Google script、後端也不要求 token。reCAPTCHA 的 Site Key 可公開，但 Secret Key 只存 `.env` 或 Secret Manager。
+
+本機會員驗證頁面目前提供 `/register`、`/login`、`/password/reset` 與 `/member/profile`；LINE 入口為 `/line/login`。所有 state-changing form 使用 Session CSRF token，密碼、LINE token、Email token 與 reCAPTCHA token 不寫入一般日誌或 audit metadata。
 - 個人資料與密碼管理。
 - 會員可管理常用地址（上限 10 筆）並設定一筆預設地址，結帳自動帶入預設地址；結帳可選擇或修改，不改寫歷史訂單。
 - 會員可查看目前等級與適用的折扣百分比。
