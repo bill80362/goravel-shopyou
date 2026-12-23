@@ -1,98 +1,100 @@
-# Init Goravel Project Design
+# 初始化 Goravel 專案設計
 
-## Context
+> **語言註記：** 這些 OpenSpec/superpowers/AI 工作紀錄使用繁體中文；技術術語、版本、命令、API 與檔案路徑保留原文。
 
-The repository contains only the product requirements. Goravel, MariaDB 11.4, local container orchestration, pinned tooling, OpenSpec, and Copilot guidance must exist before feature work begins. The first change must prove that the selected stack is usable without prematurely defining commerce behavior.
+## 背景
 
-## Intent
+此 repository 目前只有 product requirements。在開始 feature 工作前，必須先建立 Goravel、MariaDB 11.4、local container orchestration、固定版本的 tooling、OpenSpec 與 Copilot guidance。第一項變更必須證明所選 stack 可用，同時不得過早定義 commerce behavior。
 
-Create a reproducible, testable application foundation that mirrors the intended production database family and leaves every later proposal with the same commands, checks, and repository rules.
+## 目的
 
-## Goals
+建立可重現、可測試的 application foundation，使其對應預定的 production database family，並讓後續每份 proposal 都沿用相同的 commands、checks 與 repository rules。
 
-- Reproduce the complete local environment from a fresh clone.
-- Keep application, development database, and test database isolated.
-- Detect MariaDB incompatibilities in automated infrastructure tests.
-- Provide one command surface through `make`.
-- Establish AI-safe repository boundaries before feature implementation.
+## 目標
 
-## Non-Goals
+- 從 fresh clone 重現完整的 local environment。
+- 讓 application、development database 與 test database 彼此隔離。
+- 在自動化 infrastructure tests 中偵測 MariaDB 的不相容情況。
+- 透過 `make` 提供單一 command interface。
+- 在實作 feature 前建立對 AI 操作安全的 repository 邊界。
 
-- Implement any storefront or administrative user journey.
-- Choose commerce tables or state-machine structures.
-- Add a UI framework or theme.
-- Prepare production deployment.
+## 非目標
 
-## Anti-Goals
+- 實作任何 storefront 或 administrative user journey。
+- 選定 commerce tables 或 state-machine structures。
+- 新增 UI framework 或 theme。
+- 準備 production deployment。
 
-- Require developers to know container internals to perform common tasks.
-- Let local tooling versions differ from CI.
-- Put application-specific settings directly in Compose or code.
-- Hide MariaDB compatibility failures behind mocked database tests.
+## 應避免的目標
 
-## Constraints
+- 要求開發者了解 container 內部機制才能執行常用工作。
+- 讓 local tooling versions 與 CI 不一致。
+- 直接把 application-specific 設定放進 Compose 或程式碼。
+- 以 mock 的 database tests 掩蓋 MariaDB 相容性失敗。
 
-- Goravel is locked to v1.18.1.
-- The build image uses Go 1.26.12; the module `go` directive remains the version required by Goravel.
-- Database services use MariaDB 11.4 LTS and `goravel/mysql`.
-- No foreign key constraints are added in future business migrations.
-- Redis is not allowed in this change.
-- Database-backed cache, queue, and session storage are the only supported local modes.
-- Queue jobs are stored with state and retry metadata in MariaDB.
-- Sensitive values remain outside version control.
-- GitHub Actions in this change runs verification only; it does not deploy.
-- The first change creates no business-domain tables.
+## 限制
 
-## Approaches Considered
+- Goravel 固定為 v1.18.1。
+- Build image 使用 Go 1.26.12；module `go` directive 保留 Goravel 要求的版本。
+- Database services 使用 MariaDB 11.4 LTS 與 `goravel/mysql`。
+- 未來的 business migrations 不加入 foreign key constraints。
+- 此變更不允許 Redis。
+- 以資料庫為基礎的 cache、queue 與 session storage 是唯一支援的 local modes。
+- Queue jobs 連同 state 與 retry metadata 儲存在 MariaDB。
+- Sensitive values 不進入 version control。
+- 此變更中的 GitHub Actions 只負責 verification，不進行 deploy。
+- 第一項變更不建立 business-domain tables。
 
-### 1. Fully containerized local workflow
+## 已評估方案
 
-Docker Compose runs the Goravel app, development MariaDB, test MariaDB, and local media volume. Make wraps all developer and CI-equivalent operations.
+### 1. 完全容器化的 local workflow
 
-Advantages:
+Docker Compose 執行 Goravel app、development MariaDB、test MariaDB 與 local media volume。Make 封裝所有 developer 與 CI-equivalent operations。
 
-- Best match for the reproducibility and version-pinning requirements.
-- Every developer exercises the same Linux and database environment.
-- A single copyable workflow covers onboarding and CI debugging.
+優點：
 
-Trade-offs:
+- 最符合 reproducibility 與 version-pinning requirements。
+- 每位開發者都使用相同 Linux 與 database environment。
+- 單一可複製 workflow 同時支援 onboarding 與 CI debugging。
 
-- Rebuilds are slower than a native Go binary.
-- IDE debugging needs a small amount of container configuration.
+取捨：
 
-### 2. Host Go with containerized MariaDB
+- Rebuilds 比 native Go binary 慢。
+- IDE debugging 需要少量 container 設定。
 
-Go runs directly on the host while only MariaDB runs in Compose.
+### 2. Host Go 搭配容器化 MariaDB
 
-Advantages:
+Go 直接在 host 執行，只有 MariaDB 在 Compose 中執行。
 
-- Fast Go rebuilds and simpler debugger attachment.
+優點：
 
-Trade-offs:
+- Go rebuilds 較快，debugger attachment 較簡單。
 
-- The Go and OS environment can drift between developers.
-- The README requirement to provide Goravel through Docker Compose is not met.
+取捨：
+
+- 不同開發者的 Go 與 OS environment 可能產生偏差。
+- 無法滿足 README 中透過 Docker Compose 提供 Goravel 的要求。
 
 ### 3. Devcontainer-first workflow
 
-VS Code Dev Containers would own the application toolchain and database remains in Compose.
+VS Code Dev Containers 負責 application toolchain，database 則維持在 Compose 中。
 
-Advantages:
+優點：
 
-- Strong editor integration and onboarding.
+- 良好的 editor integration 與 onboarding。
 
-Trade-offs:
+取捨：
 
-- Adds an editor-specific requirement before the base project exists.
-- Duplicates the Docker Compose responsibility without adding first-stage functionality.
+- 在 base project 存在前就增加 editor-specific requirement。
+- 重複 Docker Compose 的責任，卻未增加 first-stage functionality。
 
-### Decision
+### 決策
 
-Use approach 1, the fully containerized workflow. It directly satisfies the approved README requirements and gives later proposals a stable execution contract. Approach 2 weakens reproducibility, while approach 3 adds avoidable tooling complexity.
+採用方案 1，也就是完全容器化的 workflow。它直接符合已核准的 README requirements，並為後續 proposals 提供穩定的 execution contract。方案 2 會削弱 reproducibility，方案 3 則增加可避免的 tooling complexity。
 
-If the real MariaDB compatibility suite cannot pass with the locked Goravel v1.18.1, Go 1.26.12, and `goravel/mysql` stack, implementation must stop at the compatibility gate. The result must be recorded with failing evidence and resolved through a new or updated large-change proposal before code depends on a driver or framework workaround. The fallback to evaluate is MySQL, not Redis or application-level emulation.
+若真實 MariaDB compatibility suite 無法在固定的 Goravel v1.18.1、Go 1.26.12 與 `goravel/mysql` stack 上通過，實作必須停在 compatibility gate。必須記錄失敗證據，並在程式碼依賴 driver 或 framework workaround 前，透過新的或更新後的 large-change proposal 解決。要評估的 fallback 是 MySQL，不是 Redis 或 application-level emulation。
 
-## Architecture
+## 架構
 
 ```text
 Developer
@@ -104,69 +106,69 @@ Developer
                  -> local media directory
 
 GitHub Actions
-  -> pinned Go toolchain
+  -> 固定版本的 Go toolchain
   -> golangci-lint v2.16.0
   -> go test ./...
 ```
 
-The application uses environment-driven configuration and only exposes infrastructure health and a placeholder root page. Database compatibility is proven through real integration tests against the test MariaDB service, not mocks.
+應用程式使用 environment-driven 設定，只公開 infrastructure health 與 placeholder root page。Database 相容性透過針對 test MariaDB service 的真實 integration tests 證明，不使用 mocks。
 
-## File Responsibilities
+## 檔案責任
 
 ### Application
 
-- `main.go`: process entry point.
-- `bootstrap/app.go`: Goravel application construction and registration.
-- `routes/web.go`: root and health route registration.
-- `app/http/controllers/home_controller.go`: minimal SSR placeholder response.
-- `app/http/controllers/health_controller.go`: health response using a database connectivity service.
-- `app/services/health_service.go`: narrow database ping contract for the controller.
-- `config/*.go`: typed, environment-driven Goravel settings.
-- `database/migrations/`: infrastructure compatibility migrations and future migration location.
-- `database/seeders/`: repeatable infrastructure seed registration.
-- `tests/feature/`: HTTP smoke tests.
-- `tests/integration/`: real MariaDB compatibility tests.
+- `main.go`：process entry point。
+- `bootstrap/app.go`：Goravel application 建構與 registration。
+- `routes/web.go`：root 與 health route registration。
+- `app/http/controllers/home_controller.go`：最小型 SSR placeholder response。
+- `app/http/controllers/health_controller.go`：使用 database connectivity service 的 health response。
+- `app/services/health_service.go`：供 controller 使用的精簡 database ping contract。
+- `config/*.go`：typed、environment-driven Goravel 設定。
+- `database/migrations/`：infrastructure compatibility migrations 與未來 migration 位置。
+- `database/seeders/`：可重複執行的 infrastructure seed registration。
+- `tests/feature/`：HTTP smoke tests。
+- `tests/integration/`：真實 MariaDB 相容性 tests。
 
 ### Infrastructure
 
-- `Dockerfile`: pinned production-like Go build and runtime stages.
-- `compose.yaml`: app, MariaDB development, MariaDB test, and local media services.
-- `docker/mariadb/init/`: per-container database initialization.
-- `.dockerignore`: build-context exclusions.
-- `.env.example`: all supported local placeholders with no secrets.
-- `Makefile`: the public command interface.
+- `Dockerfile`：固定版本、近似 production 的 Go build 與 runtime stages。
+- `compose.yaml`：app、MariaDB development、MariaDB test 與 local media services。
+- `docker/mariadb/init/`：各 container 的 database initialization。
+- `.dockerignore`：build-context exclusions。
+- `.env.example`：所有支援的 local placeholders，不含 secrets。
+- `Makefile`：公開 command interface。
 
-### Quality and repository policy
+### 品質與 repository policy
 
-- `.golangci.yml`: pinned-compatible lint policy.
-- `.github/workflows/ci.yml`: test and lint quality gate.
-- `AGENTS.md`: cross-tool project rules.
-- `.github/muse-instructions.md`: Copilot-specific entry point referencing `AGENTS.md`.
-- `.github/instructions/`: path-scoped Go, migration, template, and OpenSpec rules.
-- `.github/prompts/`: proposal/apply/review workflow prompts.
-- `.github/skills/goravel-development/SKILL.md`: shared Goravel project skill.
-- `.vscode/`: shared settings, recommendations, tasks, launch configuration, and MCP placeholders.
-- `.gitignore`, `.gitattributes`, and `.editorconfig`: repository hygiene.
+- `.golangci.yml`：固定版本相容的 lint policy。
+- `.github/workflows/ci.yml`：test 與 lint quality gate。
+- `AGENTS.md`：跨工具的 project rules。
+- `.github/muse-instructions.md`：參照 `AGENTS.md` 的 Copilot-specific entry point。
+- `.github/instructions/`：依路徑套用的 Go、migration、template 與 OpenSpec rules。
+- `.github/prompts/`：proposal/apply/review workflow prompts。
+- `.github/skills/goravel-development/SKILL.md`：共用的 Goravel project skill。
+- `.vscode/`：共用 settings、recommendations、tasks、launch 設定與 MCP placeholders。
+- `.gitignore`、`.gitattributes` 與 `.editorconfig`：repository hygiene。
 
-## Database Strategy
+## Database 策略
 
-The development and test databases are separate MariaDB 11.4 containers. The development service is stable across normal starts and is reset only by an explicit destructive Make target. The test service may use a temporary table/data location and is reset before integration tests.
+Development 與 test databases 是彼此分離的 MariaDB 11.4 containers。Development service 在一般啟動間保持穩定，只能由明確的 destructive Make target 重設。Test service 可使用 temporary table/data location，並在 integration tests 前重設。
 
-Application code selects the active MySQL-compatible connection through `DB_CONNECTION`. This foundation uses `mariadb` by default and pre-registers a `cloud_sql_mysql` connection that reads Cloud SQL for MySQL host/port/database/credential or DSN placeholders from the environment. No Cloud SQL client, network path, or production migration is enabled in this proposal. A future large-change proposal must verify Private IP or Unix socket connectivity, authentication, IAM, migrations, data migration, rollback, backups, and monitoring before changing production `DB_CONNECTION` to `cloud_sql_mysql`.
+Application code 透過 `DB_CONNECTION` 選擇作用中的 MySQL-compatible connection。此基礎預設使用 `mariadb`，並預先註冊 `cloud_sql_mysql` connection，從 environment 讀取 Cloud SQL for MySQL host/port/database/credential 或 DSN placeholders。此 proposal 不啟用任何 Cloud SQL client、network path 或 production migration。未來的大型變更 proposal 必須先驗證 Private IP 或 Unix socket connectivity、authentication、IAM、migrations、data migration、rollback、backups 與 monitoring，才能把 production `DB_CONNECTION` 改成 `cloud_sql_mysql`。
 
-Compatibility tests must prove:
+相容性 tests 必須證明：
 
-1. Migrations can apply and roll back without error.
-2. JSON values survive a database round trip.
-3. The cache, jobs, and session schemas can be created and queried.
-4. A transaction rollbacks both changes and leaves no partial state.
-5. A representative uniqueness conflict is reported by the driver.
+1. Migrations 可以套用與 rollback，且不發生錯誤。
+2. JSON values 可經過 database round trip 保持不變。
+3. Cache、jobs 與 session schemas 可建立與查詢。
+4. Transaction rollback 會還原兩項變更，且不留下 partial state。
+5. Driver 會回報具有代表性的 uniqueness conflict。
 
-No business records or domain migrations belong to this change. Infrastructure schema names remain available for later proposals. The initial seed registry is executable but empty of business data: it proves the Seeder path is registered and repeatable without inventing products, users, settings, or other domain records. Later proposals add their own idempotent seeders.
+此變更不包含 business records 或 domain migrations。Infrastructure schema names 保留供後續 proposals 使用。Initial seed registry 可執行但不包含 business data：它證明 Seeder path 已註冊且可重複執行，同時不虛構 products、users、settings 或其他 domain records。後續 proposals 會各自加入 idempotent seeders。
 
 ## Health Contract
 
-`GET /health` returns:
+`GET /health` 回傳：
 
 ```json
 {
@@ -175,11 +177,11 @@ No business records or domain migrations belong to this change. Infrastructure s
 }
 ```
 
-with status `200` when the database ping succeeds. If the database ping fails, it returns status `503`, `status: "unhealthy"`, and `database: "error"` without exposing connection details. The response must remain suitable for Cloud Run health checks in later work.
+Database ping 成功時 status 為 `200`。若 database ping 失敗，則回傳 status `503`、`status: "unhealthy"` 與 `database: "error"`，且不洩漏 connection details。此 response 必須維持適用於後續 Cloud Run health checks。
 
 ## Local Command Contract
 
-The host machine does not run Go or MariaDB directly. Docker Compose is the only supported local runtime, and all supported commands run through `make`:
+Host machine 不直接執行 Go 或 MariaDB。Docker Compose 是唯一支援的 local runtime，所有支援的 commands 都必須透過 `make` 執行：
 
 - `make up`
 - `make down`
@@ -193,36 +195,36 @@ The host machine does not run Go or MariaDB directly. Docker Compose is the only
 - `make shell`
 - `make reset`
 
-`make reset` must state its destructive behavior and require an explicit confirmation mechanism. Other commands must be non-destructive.
+`make reset` 必須說明其 destructive 行為，並要求明確的 confirmation mechanism。其他 commands 必須是 non-destructive。
 
-The host prerequisites are limited to Docker with Compose support and `make`. Go formatting, tests, linting, migrations, seeds, application startup, and database access must execute inside containers so local dependency versions do not drift from CI.
+Host prerequisites 僅限支援 Compose 的 Docker 與 `make`。Go formatting、tests、linting、migrations、seeds、application startup 與 database access 都必須在 containers 內執行，避免 local dependency versions 與 CI 漂移。
 
-## Security and AI Boundaries
+## 安全性與 AI 邊界
 
-- `.env` is never committed.
-- `.env.example` contains names and safe placeholders only.
-- MCP settings contain placeholder commands and environment references only.
-- Database MCP access, if configured, is read-only and points only to local development or test databases.
-- No production credentials, module-setting password, payment details, or customer data are accepted by repository AI configuration.
-- Merge, production deployment, and paid-module authorization require human action.
+- `.env` 絕不提交。
+- `.env.example` 只包含名稱與安全的 placeholders。
+- MCP settings 只包含 placeholder commands 與 environment references。
+- 若設定 Database MCP access，必須是 read-only，且只能指向 local development 或 test databases。
+- Repository AI 設定不接受 production credentials、module-setting password、payment details 或 customer data。
+- Merge、production deployment 與 paid-module authorization 需要人工執行。
 
-## Test Strategy
+## 測試策略
 
-- Unit/feature tests cover root and health response behavior.
-- Integration tests use the real MariaDB 11.4 test service.
-- Compose configuration is checked in a repository test or CI shell step.
-- Migration/seed idempotency is exercised twice in one clean environment.
-- Tests do not skip MariaDB failures.
-- Existing no-Redis and no-business-table constraints are asserted through infrastructure tests or CI checks.
+- Unit/feature tests 涵蓋 root 與 health response 行為。
+- Integration tests 使用真實 MariaDB 11.4 test service。
+- Compose 設定透過 repository test 或 CI shell step 檢查。
+- Migration/seed idempotency 在同一個 clean environment 中執行兩次驗證。
+- Tests 不得跳過 MariaDB failures。
+- 既有的 no-Redis 與 no-business-table 限制透過 infrastructure tests 或 CI checks 驗證。
 
-## Decisions Left to the Implementer
+## 留給實作者決定的事項
 
-- The exact Goravel starter command and generated baseline files, provided they produce Goravel v1.18.1.
-- Internal dependency wiring between controllers and the health service, while preserving the documented route contract.
-- Docker layer layout and cache choices, provided pinned versions and required services remain unchanged.
-- Exact test helper names, provided test setup creates an isolated MariaDB test schema.
+- 確切的 Goravel starter command 與生成的 baseline 檔案，只要能產生 Goravel v1.18.1。
+- Controllers 與 health service 之間的 internal dependency wiring，只要保留已記錄的 route contract。
+- Docker layer layout 與 cache 選擇，只要 pinned versions 與 required services 維持不變。
+- 確切的 test helper 名稱，只要 test setup 建立隔離的 MariaDB test schema。
 
-## Completion Definition
+## 完成定義
 
-The proposal is complete only when all tasks in `tasks.md` are checked, the plan's verification commands have passed, the OpenSpec specs match the implementation, and the Quick Start is proven from a clean environment.
+只有在 `tasks.md` 的所有 tasks 都已勾選、plan 的 verification commands 皆已通過、OpenSpec specs 符合實作，且已在 clean environment 證明 Quick Start 後，此 proposal 才算完成。
 

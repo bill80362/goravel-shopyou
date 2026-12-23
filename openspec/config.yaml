@@ -1,0 +1,34 @@
+schema: spec-driven
+githubCopilot:
+  cloudAgent: true
+
+# 專案背景（選用）
+# 僅加入應指引 OpenSpec artifacts 與 workflows 的限制。
+# 納入 agent 無法只靠閱讀程式碼推論出的限制。
+# 不要加入一般專案文件或可由 codebase 直接查明的事實。
+context: |
+  OpenSpec、AI 指引與 superpowers 工作紀錄皆使用繁體中文撰寫。
+  技術術語、版本編號、命令、API、檔案路徑與 OpenSpec 保留關鍵字維持原文。
+
+# 各 artifact 規則（選用）
+# 為特定 artifacts 加入自訂規則。
+rules:
+  proposal:
+    - 保持 proposal 內容與其他 artifacts 一致。
+  design:
+    - 以繁體中文記錄決策、取捨與限制。
+  tasks:
+    - 以繁體中文撰寫可驗證的實作步驟。
+  spec:
+    - 以繁體中文撰寫 requirement 與 scenario 內容，保留 OpenSpec 結構關鍵字。
+
+# 各 operation 指引（選用）
+# 提供 apply 與 archive 的執行建議。
+# 此處與上述 artifact 規則分開。
+operations:
+  apply:
+    guidance:
+      - 驗證摘要使用繁體中文。
+  archive:
+    guidance:
+      - 以繁體中文摘要封存結果與後續事項。
