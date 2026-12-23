@@ -5,7 +5,7 @@
 - [x] 1.1 先新增 Admin unit tests，覆蓋帳號 trim／大小寫正規化、至少 8 碼英數密碼、空帳號與無效密碼；驗證 `make test` 的新增 tests 先失敗。
 - [x] 1.2 先新增 migration integration tests，覆蓋 `admins`、`admin_sessions`、`admin_rate_limits`、`admin_security_events` tables／indexes、唯一管理員帳號、migration rollback 與無 foreign keys；驗證新增 tests 先因缺少 schema 失敗。
 - [x] 1.3 新增 idempotent MariaDB migration，建立管理員驗證四表與必要 unique／index；驗證 migration integration tests 通過且 `make migrate` 可重跑。
-- [ ] 1.4 新增 `Admin`、Session、rate-limit、security-event models 與 repositories，另加 deterministic test cleanup helpers；驗證 repository tests 只清理 `mariadb-test` 且一般查詢可用。
+- [x] 1.4 新增 `Admin`、Session、rate-limit、security-event models 與 repositories，另加 deterministic test cleanup helpers；驗證 repository tests 只清理 `mariadb-test` 且一般查詢可用。
 - [x] 1.5 新增並發建立唯一管理員的 integration test；驗證兩個併發請求只能留下一筆管理員且 loser 不覆寫原資料。
 
 ## 2. 憑證、登入鎖定與安全稽核
@@ -14,9 +14,9 @@
 - [x] 2.2 實作獨立 `AdminRateLimiter`，其 key 只保存 `admin-login` keyspace 的 hash；驗證原子並發測試不超過最後配額且不影響 `member_rate_limits`。
 - [x] 2.3 實作 Admin Security Event service／repository，覆蓋登入成功、登入失敗、鎖定、登出、Session 撤銷與主機帳號維護；驗證 metadata 不包含密碼、hash、Session ID、cookie 或完整 request。
 - [x] 2.4 實作 Admin credential service 與無差別登入錯誤；驗證 service unit tests 全部通過。
-- [ ] 2.5 先新增 create／reset-password integration tests，覆蓋唯一管理員、密碼雜湊、相同 input 不建立第二筆、密碼更新與撤銷所有 Session；驗證 tests 先失敗。
-- [ ] 2.6 在 transaction 內實作建立唯一管理員與密碼重設，audit 失敗時 rollback；驗證成功路徑、並發與 transaction rollback tests 通過。
-- [ ] 2.7 實作解除登入鎖定 service，按現行唯一管理員清除相關 rate-limit state；驗證解除後可重新開始計數並留下 audit。
+- [x] 2.5 先新增 create／reset-password integration tests，覆蓋唯一管理員、密碼雜湊、相同 input 不建立第二筆、密碼更新與撤銷所有 Session；驗證 tests 先失敗。
+- [x] 2.6 在 transaction 內實作建立唯一管理員與密碼重設，audit 失敗時 rollback；驗證成功路徑、並發與 transaction rollback tests 通過。
+- [x] 2.7 實作解除登入鎖定 service，按現行唯一管理員清除相關 rate-limit state；驗證解除後可重新開始計數並留下 audit。
 
 ## 3. 管理員 Session 與 HTTP 邊界
 
