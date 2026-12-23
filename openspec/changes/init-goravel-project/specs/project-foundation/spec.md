@@ -1,147 +1,149 @@
-# Project Foundation Specification
+# 專案基礎規格
+
+<!-- 語言註記：這些 OpenSpec/superpowers/AI 工作紀錄使用繁體中文；技術術語、版本、命令、API 與檔案路徑保留原文。 -->
 
 ## ADDED Requirements
 
-### Requirement: Reproducible local application foundation
+### Requirement: 可重現的 local application foundation
 
-The system SHALL provide a Docker Compose workflow that starts the Goravel application, MariaDB 11.4 development database, MariaDB 11.4 test database, and local media storage without Redis.
+系統 SHALL 提供 Docker Compose workflow，可在不使用 Redis 的情況下啟動 Goravel application、MariaDB 11.4 development database、MariaDB 11.4 test database 與 local media storage。
 
-#### Scenario: Fresh local start
+#### Scenario: 全新的本機啟動
 
-- **WHEN** a developer runs the documented bootstrap and `make up` commands from a fresh clone
-- **THEN** the application starts
-- **AND** the Goravel process runs inside a container rather than directly on the host
-- **AND** the development database is available only to the application stack
-- **AND** the test database is isolated from development data
-- **AND** the complete setup completes within 10 minutes after dependencies and images are available
+- **WHEN** developer 從 fresh clone 執行已記錄的 bootstrap 與 `make up` commands
+- **THEN** application 啟動
+- **AND** Goravel process 在 container 內執行，而不是直接在 host 執行
+- **AND** development database 僅供 application stack 使用
+- **AND** test database 與 development data 隔離
+- **AND** dependencies 與 images 可用後，完整 setup 在 10 分鐘內完成
 
-### Requirement: Pinned build toolchain
+### Requirement: 固定版本的 build toolchain
 
-The system SHALL pin Goravel to v1.18.1, use Go 1.26.12 as the build image, and use golangci-lint v2.16.0 for local and CI verification.
+系統 SHALL 將 Goravel 固定為 v1.18.1、使用 Go 1.26.12 作為 build image，並使用 golangci-lint v2.16.0 進行 local 與 CI verification。
 
-#### Scenario: Toolchain verification
+#### Scenario: Toolchain 驗證
 
-- **WHEN** the project is inspected or built locally and in CI
-- **THEN** Goravel resolves to v1.18.1
-- **AND** container builds use Go 1.26.12
-- **AND** linting uses golangci-lint v2.16.0
+- **WHEN** 在 local 與 CI 檢查或建置 project
+- **THEN** Goravel 解析為 v1.18.1
+- **AND** container builds 使用 Go 1.26.12
+- **AND** linting 使用 golangci-lint v2.16.0
 
-### Requirement: MariaDB compatibility
+### Requirement: MariaDB 相容性
 
-The system SHALL use `goravel/mysql` against MariaDB 11.4 and SHALL prove migration, JSON, database queue/session, rollback, and uniqueness behavior with real integration tests.
+系統 SHALL 以 MariaDB 11.4 使用 `goravel/mysql`，並 SHALL 透過真實 integration tests 證明 migration、JSON、database queue/session、rollback 與 uniqueness 行為。
 
-#### Scenario: Successful compatibility round trip
+#### Scenario: 成功的相容性 round trip
 
-- **WHEN** the MariaDB integration suite runs against a clean test database
-- **THEN** schema setup succeeds
-- **AND** JSON data survives a round trip
-- **AND** cache, queue, and session records can be created and queried
-- **AND** rollback leaves all transaction changes unapplied
-- **AND** uniqueness violations surface as errors
+- **WHEN** MariaDB integration suite 針對 clean test database 執行
+- **THEN** schema setup 成功
+- **AND** JSON data 在 round trip 後保持不變
+- **AND** cache、queue 與 session records 可建立並查詢
+- **AND** rollback 使所有 transaction changes 都不套用
+- **AND** uniqueness violations 會顯示為 errors
 
-#### Scenario: Incompatible MariaDB behavior
+#### Scenario: 不相容的 MariaDB 行為
 
-- **WHEN** an infrastructure compatibility test fails
-- **THEN** the test command fails non-zero
-- **AND** CI does not pass
-- **AND** the failure is not hidden or skipped
+- **WHEN** infrastructure compatibility test 失敗
+- **THEN** test command 以 non-zero 狀態失敗
+- **AND** CI 不通過
+- **AND** failure 不被隱藏或 skipped
 
-### Requirement: Idempotent database setup
+### Requirement: 可重複執行的 database setup
 
-The system SHALL allow migrations and required infrastructure seeds to run twice in sequence without duplicate rows or command errors.
+系統 SHALL 允許 migrations 與必要的 infrastructure seeds 依序執行兩次，且不產生 duplicate rows 或 command errors。
 
-#### Scenario: Repeated setup
+#### Scenario: 重複 setup
 
-- **WHEN** `make migrate` and `make seed` each run twice against a clean database
-- **THEN** each command exits successfully
-- **AND** the initial seed registry creates no fictitious business data
-- **AND** the infrastructure state remains valid
+- **WHEN** 針對 clean database 各執行 `make migrate` 與 `make seed` 兩次
+- **THEN** 每個 command 都成功結束
+- **AND** initial seed registry 不建立虛構的 business data
+- **AND** infrastructure state 仍維持有效
 
-### Requirement: Environment-selectable MySQL-compatible backend
+### Requirement: 可由環境選擇的 MySQL-compatible backend
 
-The system SHALL select the active MySQL-compatible database connection from `DB_CONNECTION`, defaulting to `mariadb`, and SHALL reserve a `cloud_sql_mysql` connection configured entirely through environment values.
+系統 SHALL 透過 `DB_CONNECTION` 選擇作用中的 MySQL-compatible database connection，預設為 `mariadb`，並 SHALL 保留完全由 environment values 設定的 `cloud_sql_mysql` connection。
 
-#### Scenario: MariaDB default
+#### Scenario: MariaDB 預設值
 
-- **WHEN** `DB_CONNECTION` is unset or set to `mariadb`
-- **THEN** the application uses the local or self-hosted MariaDB connection configuration
-- **AND** no Cloud SQL setting is required
+- **WHEN** `DB_CONNECTION` 未設定或設為 `mariadb`
+- **THEN** application 使用 local 或 self-hosted MariaDB connection 設定
+- **AND** 不需要 Cloud SQL setting
 
-#### Scenario: Future Cloud SQL selection
+#### Scenario: 未來選用 Cloud SQL
 
-- **WHEN** deployment configuration sets `DB_CONNECTION=cloud_sql_mysql`
-- **THEN** the application resolves Cloud SQL for MySQL host/port/database/credential or DSN values from environment configuration
-- **AND** business code does not need a database-provider change
-- **AND** enabling this selection in production remains blocked until a separate Cloud SQL integration and migration proposal passes its tests
+- **WHEN** deployment 設定為 `DB_CONNECTION=cloud_sql_mysql`
+- **THEN** application 從 environment 設定解析 Cloud SQL for MySQL host/port/database/credential 或 DSN values
+- **AND** business code 不需要變更 database provider
+- **AND** 在 production 啟用此選項前，仍須等待獨立的 Cloud SQL integration 與 migration proposal 通過其 tests
 
 ### Requirement: Health endpoint
 
-The system SHALL expose `GET /health` and report database readiness without leaking connection details.
+系統 SHALL 公開 `GET /health`，並在不洩漏 connection details 的情況下回報 database readiness。
 
-#### Scenario: Healthy database
+#### Scenario: Database 正常
 
-- **WHEN** the database accepts a ping
-- **THEN** `/health` returns HTTP 200
-- **AND** the response identifies application and database status as healthy
+- **WHEN** database 接受 ping
+- **THEN** `/health` 回傳 HTTP 200
+- **AND** response 將 application 與 database status 都識別為 healthy
 
-#### Scenario: Unavailable database
+#### Scenario: Database 無法使用
 
-- **WHEN** the database does not accept a ping
-- **THEN** `/health` returns HTTP 503
-- **AND** the response identifies unhealthy database state
-- **AND** no host, credential, query, or driver secret appears in the response
+- **WHEN** database 不接受 ping
+- **THEN** `/health` 回傳 HTTP 503
+- **AND** response 識別 unhealthy database state
+- **AND** response 中不出現任何 host、credential、query 或 driver secret
 
-### Requirement: Minimal server-rendered application
+### Requirement: 最小型 server-rendered application
 
-The system SHALL expose a minimal server-rendered placeholder at `/` and SHALL NOT include authentication or business-domain features.
+系統 SHALL 在 `/` 公開最小型 server-rendered placeholder，並 SHALL NOT 包含 authentication 或 business-domain features。
 
 #### Scenario: Placeholder request
 
-- **WHEN** a client requests `/`
-- **THEN** the application returns a successful server-rendered response
-- **AND** the response identifies ShopYou as not yet configured for business features
+- **WHEN** client 請求 `/`
+- **THEN** application 回傳成功的 server-rendered response
+- **AND** response 識別 ShopYou 尚未設定 business features
 
-### Requirement: Standard developer commands
+### Requirement: 標準 developer commands
 
-The system SHALL route supported local operations through documented Make targets.
+系統 SHALL 將支援的 local operations 導向已記錄的 Make targets。
 
-#### Scenario: Supported operations
+#### Scenario: 支援的 operations
 
-- **WHEN** a developer uses the README
-- **THEN** the project provides Make targets for start, stop, restart, logs, migration, seed, test, lint, format, shell, and reset
-- **AND** Go, MariaDB, test, migration, seed, lint, and formatting operations execute through Docker Compose
-- **AND** destructive reset behavior requires explicit confirmation
+- **WHEN** developer 使用 README
+- **THEN** project 提供 Make targets，涵蓋 start、stop、restart、logs、migration、seed、test、lint、format、shell 與 reset
+- **AND** Go、MariaDB、test、migration、seed、lint 與 formatting operations 透過 Docker Compose 執行
+- **AND** destructive reset 行為需要明確 confirmation
 
-### Requirement: Development safety
+### Requirement: Development 安全性
 
-The system SHALL keep secrets, production credentials, and real personal data outside version control.
+系統 SHALL 將 secrets、production credentials 與真實 personal data 排除在 version control 之外。
 
-#### Scenario: Environment template review
+#### Scenario: 檢視 environment template
 
-- **WHEN** the repository is reviewed before use
-- **THEN** `.env` and local credential files are ignored
-- **AND** `.env.example` contains placeholder values only
-- **AND** VS Code MCP examples contain environment references rather than secrets
+- **WHEN** 使用前檢視 repository
+- **THEN** `.env` 與 local credential 檔案被忽略
+- **AND** `.env.example` 只包含 placeholder values
+- **AND** VS Code MCP examples 包含 environment references，而不是 secrets
 
-### Requirement: Verification-only CI
+### Requirement: 僅 verification 的 CI
 
-The system SHALL run tests and linting in GitHub Actions without deploying or mutating production resources.
+系統 SHALL 在 GitHub Actions 執行 tests 與 linting，且不部署或變更 production resources。
 
 #### Scenario: Pull request verification
 
-- **WHEN** a pull request or relevant branch push runs CI
-- **THEN** dependencies install with locked versions
-- **AND** unit, feature, and integration checks run
-- **AND** golangci-lint runs
-- **AND** no deployment step exists
+- **WHEN** pull request 或相關 branch push 執行 CI
+- **THEN** dependencies 使用 locked versions 安裝
+- **AND** unit、feature 與 integration checks 執行
+- **AND** golangci-lint 執行
+- **AND** 不存在 deployment step
 
-### Requirement: First-stage scope exclusion
+### Requirement: 排除第一階段範圍
 
-The system SHALL NOT include business-domain migrations, authentication, AdminLTE, storefront themes, external integrations, Redis, or production deployment as part of this foundation.
+系統 SHALL NOT 將 business-domain migrations、authentication、AdminLTE、storefront themes、external integrations、Redis 或 production deployment 納入此 foundation。
 
-#### Scenario: Scope audit
+#### Scenario: 範圍 audit
 
-- **WHEN** the first-stage change is reviewed
-- **THEN** no excluded capability is present
-- **AND** later proposals can build on the foundation without removing first-stage compatibility infrastructure
+- **WHEN** 檢視 first-stage change
+- **THEN** 不存在任何排除的 capability
+- **AND** 後續 proposals 可建立在此 foundation 上，而不移除 first-stage compatibility infrastructure
 

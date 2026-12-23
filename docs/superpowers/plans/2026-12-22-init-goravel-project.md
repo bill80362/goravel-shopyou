@@ -1,40 +1,42 @@
-# Init Goravel Project Implementation Plan
+# 初始化 Goravel 專案實作計畫
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **語言註記：** 這些 OpenSpec/superpowers/AI 工作紀錄使用繁體中文；技術術語、版本、命令、API 與檔案路徑保留原文。
 
-**Goal:** Establish a reproducible Goravel, MariaDB, test, quality-gate, and AI-development foundation without implementing commerce behavior.
+> **給 agentic workers：** 必要的 SUB-SKILL：使用 superpowers:executing-plans 逐項實作此計畫。步驟使用 checkbox（`- [ ]`）語法追蹤進度。
 
-**Architecture:** A pinned Goravel application runs with MariaDB 11.4 and an isolated MariaDB test service through Docker Compose. The application exposes only a placeholder page and database-aware health endpoint; Make provides the stable command contract used locally and in CI.
+**目標：** 在不實作 commerce behavior 的前提下，建立可重現的 Goravel、MariaDB、test、quality-gate 與 AI-development foundation。
 
-**Tech Stack:** Goravel v1.18.1, Go 1.26.12 build image, MariaDB 11.4 LTS, `goravel/mysql`, Docker Compose, Make, golangci-lint v2.16.0, GitHub Actions, OpenSpec, VS Code/Copilot.
+**架構：** 固定版本的 Goravel application 透過 Docker Compose 搭配 MariaDB 11.4 與隔離的 MariaDB test service 執行。Application 只公開 placeholder page 與感知資料庫狀態的 health endpoint；Make 提供在本機與 CI 使用的穩定 command contract。
 
-**Spec:** `openspec/changes/init-goravel-project/{proposal.md,design.md,specs/project-foundation/spec.md}`
+**技術堆疊：** Goravel v1.18.1、Go 1.26.12 build image、MariaDB 11.4 LTS、`goravel/mysql`、Docker Compose、Make、golangci-lint v2.16.0、GitHub Actions、OpenSpec、VS Code/Copilot。
 
-## Global Constraints
+**規格：** `openspec/changes/init-goravel-project/{proposal.md,design.md,specs/project-foundation/spec.md}`
 
-- Goravel is locked to v1.18.1; upgrading Go or Goravel requires a future large-change proposal.
-- The build image uses Go 1.26.12 while `go.mod` keeps the Go version required by Goravel.
-- Development and test databases use MariaDB 11.4 LTS through `goravel/mysql`.
-- `DB_CONNECTION` defaults to `mariadb`; `cloud_sql_mysql` is reserved through environment configuration but is not enabled or tested against production in this change.
-- Cache, queue, and session state use MariaDB; Redis is forbidden.
-- All Go, MariaDB, migration, seed, test, lint, and formatting operations run inside Docker; host-native Go/MariaDB execution is not supported.
-- No business-domain migration, authentication, AdminLTE, theme, external integration, or Cloud Run deployment belongs to this change.
-- Database foreign key constraints are forbidden.
-- Secrets, production credentials, personal data, and real MCP tokens must not enter version control.
-- Every supported routine command must run through `make`.
-- All new behavior uses tests first, and each task ends with a focused commit.
+## 全域限制
 
-## Review Focus
+- Goravel 固定為 v1.18.1；升級 Go 或 Goravel 需要未來的 large-change proposal。
+- Build image 使用 Go 1.26.12，而 `go.mod` 保留 Goravel 要求的 Go 版本。
+- Development 與 test databases 透過 `goravel/mysql` 使用 MariaDB 11.4 LTS。
+- `DB_CONNECTION` 預設為 `mariadb`；`cloud_sql_mysql` 透過 environment 設定保留，但此變更不啟用或針對 production 測試。
+- Cache、queue 與 session state 使用 MariaDB；禁止 Redis。
+- 所有 Go、MariaDB、migration、seed、test、lint 與 formatting operations 都在 Docker 內執行；不支援 host-native Go/MariaDB execution。
+- 此變更不包含 business-domain migration、authentication、AdminLTE、theme、external integration 或 Cloud Run deployment。
+- 禁止 database foreign key constraints。
+- Secrets、production credentials、personal data 與真實 MCP tokens 不得進入 version control。
+- 每個支援的 routine command 都必須透過 `make` 執行。
+- 所有新 behavior 均先使用 tests，且每項 task 以聚焦的 commit 結束。
 
-- Database is unavailable: `/health` returns 503 and never exposes connection details; covered in Task 5.
-- A second migration or seed run sees existing state: commands exit successfully without duplicates; covered in Task 4.
-- Test setup accidentally uses the development database: isolation assertions fail before tests proceed; covered in Task 3.
-- MariaDB accepts schema creation but rejects a later feature such as JSON, cache/queue/session persistence, or rollback: real integration cases cover each operation in Task 4.
-- CI appears green while using a different linter or Go version: dependency and version assertions compare exact pinned values in Tasks 1 and 7.
+## Review 重點
 
-## File Map
+- Database 無法使用時：`/health` 回傳 503，且絕不揭露 connection details；由任務 5 涵蓋。
+- 第二次 migration 或 seed 執行遇到既有 state 時：commands 成功結束且不產生 duplicates；由任務 4 涵蓋。
+- Test setup 意外使用 development database 時：isolation assertions 在 tests 繼續前即失敗；由任務 3 涵蓋。
+- MariaDB 接受 schema creation，卻拒絕後續功能（例如 JSON、cache/queue/session persistence 或 rollback）時：任務 4 的真實 integration cases 涵蓋每項 operation。
+- CI 使用不同 linter 或 Go 版本卻顯示 green 時：任務 1 與 7 的 dependency 與 version assertions 會比較確切的 pinned values。
 
-Application and database:
+## 檔案地圖
+
+Application 與 database：
 
 - `main.go`, `bootstrap/app.go`, `routes/web.go`
 - `config/database.go`, `config/cache.go`, `config/queue.go`, `config/session.go`
@@ -43,13 +45,13 @@ Application and database:
 - `database/migrations/`, `database/seeders/`
 - `tests/feature/`, `tests/integration/`, `tests/testutil/`
 
-Local infrastructure:
+Local infrastructure：
 
 - `compose.yaml`, `Dockerfile`, `.dockerignore`
 - `docker/mariadb/init/`
 - `.env.example`, `Makefile`
 
-Quality and AI environment:
+Quality 與 AI environment：
 
 - `go.mod`, `go.sum`, `.golangci.yml`
 - `.github/workflows/ci.yml`
@@ -60,310 +62,310 @@ Quality and AI environment:
 - `.vscode/{settings,extensions,tasks,launch,mcp}.json`
 - `.gitignore`, `.gitattributes`, `.editorconfig`
 
-Documentation:
+文件：
 
 - `README.md`
 
 ---
 
-### Task 1: Initialize the Repository Baseline
+### 任務 1：初始化 Repository Baseline
 
-**Files:**
-- Create: `.gitignore`, `.gitattributes`, `.editorconfig`
-- Create: `go.mod`, `go.sum`, `main.go`
-- Modify: `README.md`
-- Test: repository script or CI assertion for pinned modules
+**檔案：**
+- 建立：`.gitignore`、`.gitattributes`、`.editorconfig`
+- 建立：`go.mod`、`go.sum`、`main.go`
+- 修改：`README.md`
+- Test：repository script 或針對 pinned modules 的 CI assertion
 
-**Interfaces:**
-- Consumes: approved `init-goravel-project` design.
-- Produces: a Git repository on `main` with a `feat/init-goravel-project` branch and a pinned Goravel module baseline.
+**介面：**
+- 輸入：已核准的 `init-goravel-project` design。
+- 輸出：位於 `main` 的 Git repository，包含 `feat/init-goravel-project` branch 與固定版本的 Goravel module baseline。
 
-- [ ] **Step 1: Record the initial baseline before scaffolding**
+- [ ] **步驟 1：在 scaffolding 前記錄 initial baseline**
 
-Run Git initialization in the repository root, create `main`, commit the existing README and accepted OpenSpec planning files, and create `feat/init-goravel-project`. Preserve all existing content.
+在 repository root 初始化 Git、建立 `main`、提交既有 README 與已接受的 OpenSpec planning files，並建立 `feat/init-goravel-project`。保留所有既有內容。
 
-- [ ] **Step 2: Verify the current baseline**
+- [ ] **步驟 2：驗證目前 baseline**
 
-Run: `git status --short`
+執行：`git status --short`
 
-Expected: no untracked or modified files after the baseline commit and the active branch is `feat/init-goravel-project`.
+預期：baseline commit 後沒有 untracked 或 modified files，且 active branch 為 `feat/init-goravel-project`。
 
-- [ ] **Step 3: Scaffold with Goravel v1.18.1**
+- [ ] **步驟 3：使用 Goravel v1.18.1 進行 scaffold**
 
-Use the official Goravel v1.18.1 scaffold command, selecting the framework default structure needed by the plan. Do not add business packages or external services.
+使用官方 Goravel v1.18.1 scaffold command，選擇計畫所需的 framework default structure。不要加入 business packages 或 external services。
 
-- [ ] **Step 4: Pin module dependencies**
+- [ ] **步驟 4：固定 module dependencies**
 
-Set `go.mod` to require Goravel v1.18.1, retain the Go directive required by that release, and pin transitive dependencies in `go.sum`.
+設定 `go.mod` 要求 Goravel v1.18.1，保留該 release 要求的 Go directive，並在 `go.sum` 固定 transitive dependencies。
 
-- [ ] **Step 5: Add repository-wide exclusions**
+- [ ] **步驟 5：新增 repository-wide exclusions**
 
-Ignore `.env`, local database/media state, build output, IDE-private settings, coverage reports, and credential files while keeping `.env.example` and shared VS Code configuration trackable.
+忽略 `.env`、local database/media state、build output、IDE-private settings、coverage reports 與 credential files，同時讓 `.env.example` 與 shared VS Code configuration 保持可追蹤。
 
-- [ ] **Step 6: Verify the scaffold**
+- [ ] **步驟 6：驗證 scaffold**
 
-Run: `go test ./...`
+執行：`go test ./...`
 
-Expected: PASS with the generated baseline and no business-domain tests.
+預期：generated baseline 通過 PASS，且沒有 business-domain tests。
 
-- [ ] **Step 7: Verify the exact framework version**
+- [ ] **步驟 7：驗證確切 framework version**
 
-Run: `go list -m github.com/goravel/framework`
+執行：`go list -m github.com/goravel/framework`
 
-Expected: the output identifies `v1.18.1`.
+預期：輸出識別為 `v1.18.1`。
 
-- [ ] **Step 8: Commit**
+- [ ] **步驟 8：Commit**
 
 ```bash
 git add -A
 git commit -m "feat(foundation): scaffold goravel application"
 ```
 
-### Task 2: Add the Containerized Local Environment
+### 任務 2：加入容器化 Local Environment
 
-**Files:**
-- Create: `Dockerfile`, `.dockerignore`, `compose.yaml`
-- Create: `docker/mariadb/init/development.sql`
-- Create: `docker/mariadb/init/test.sql`
-- Create: `.env.example`
-- Test: `tests/infrastructure/compose_test.go`
+**檔案：**
+- 建立：`Dockerfile`、`.dockerignore`、`compose.yaml`
+- 建立：`docker/mariadb/init/development.sql`
+- 建立：`docker/mariadb/init/test.sql`
+- 建立：`.env.example`
+- Test：`tests/infrastructure/compose_test.go`
 
-**Interfaces:**
-- Consumes: Task 1 application.
-- Produces: services named `app`, `mariadb`, and `mariadb-test`, plus an isolated media bind mount or named volume.
+**介面：**
+- 輸入：任務 1 的 application。
+- 輸出：名為 `app`、`mariadb` 與 `mariadb-test` 的 services，以及隔離的 media bind mount 或 named volume。
 
-- [ ] **Step 1: Write the failing Compose contract test**
+- [ ] **步驟 1：撰寫會失敗的 Compose contract test**
 
-Create a test that loads `compose.yaml` and asserts exact services `app`, `mariadb`, and `mariadb-test`; MariaDB images equal `mariadb:11.4`; Redis is absent; the application depends on both databases; and the app build uses the Go 1.26.12 Dockerfile stage.
+建立 test 載入 `compose.yaml`，並驗證確切的 services `app`、`mariadb`、`mariadb-test`；MariaDB images 等於 `mariadb:11.4`；不存在 Redis；application 相依於兩個 databases；且 app build 使用 Go 1.26.12 Dockerfile stage。
 
-- [ ] **Step 2: Run the failing test**
+- [ ] **步驟 2：執行會失敗的 test**
 
-Run: `go test ./tests/infrastructure -run TestComposeContract -v`
+執行：`go test ./tests/infrastructure -run TestComposeContract -v`
 
-Expected: FAIL because `compose.yaml` does not exist.
+預期：因 `compose.yaml` 不存在而 FAIL。
 
-- [ ] **Step 3: Add the multistage Dockerfile**
+- [ ] **步驟 3：加入 multistage Dockerfile**
 
-Use `golang:1.26.12` for the pinned build stage, build the Goravel executable, and copy only runtime requirements into a minimal final image. Do not install Redis.
+使用 `golang:1.26.12` 作為固定版本的 build stage，建置 Goravel executable，並只將 runtime requirements 複製到最小 final image。不要安裝 Redis。
 
-- [ ] **Step 4: Add Compose services**
+- [ ] **步驟 4：加入 Compose services**
 
-Define a development MariaDB service, a separate test MariaDB service, the application, one local media mount, health checks, and explicit development/test credentials sourced from `.env.example`-documented variables.
+定義 development MariaDB service、獨立的 test MariaDB service、application、一個 local media mount、health checks，以及由 `.env.example` 所記載 variables 提供的明確 development/test credentials。
 
-- [ ] **Step 5: Add idempotent database initialization**
+- [ ] **步驟 5：加入 idempotent database initialization**
 
-Create initialization scripts for the development and test databases. The scripts create service-specific databases and users without foreign key or business tables.
+為 development 與 test databases 建立 initialization scripts。Scripts 建立 service-specific databases 與 users，不建立 foreign key 或 business tables。
 
-- [ ] **Step 6: Add the environment template**
+- [ ] **步驟 6：加入 environment template**
 
-Document application, development database, test database, local storage, cache, queue, session, and future provider placeholders. Use safe example values only.
+記錄 application、development database、test database、local storage、cache、queue、session 與 future provider placeholders。只使用安全的 example values。
 
-- [ ] **Step 7: Verify the contract test and rendered Compose model**
+- [ ] **步驟 7：驗證 contract test 與 rendered Compose model**
 
-Run:
+執行：
 
 ```bash
 go test ./tests/infrastructure -run TestComposeContract -v
 docker compose config
 ```
 
-Expected: PASS and a valid rendered Compose configuration.
+預期：PASS，且 rendered Compose configuration 有效。
 
-- [ ] **Step 8: Start and inspect the infrastructure**
+- [ ] **步驟 8：啟動並檢查 infrastructure**
 
-Run: `docker compose up -d mariadb mariadb-test`
+執行：`docker compose up -d mariadb mariadb-test`
 
-Expected: both database services become healthy and use MariaDB 11.4.
+預期：兩個 database services 都變為 healthy，且使用 MariaDB 11.4。
 
-- [ ] **Step 9: Commit**
+- [ ] **步驟 9：Commit**
 
 ```bash
 git add Dockerfile .dockerignore compose.yaml docker .env.example tests/infrastructure
 git commit -m "chore(dev): add reproducible docker environment"
 ```
 
-### Task 3: Add Environment Configuration and Test Isolation
+### 任務 3：加入 Environment Configuration 與 Test Isolation
 
-**Files:**
-- Create: `config/database.go`, `config/cache.go`, `config/queue.go`, `config/session.go`
-- Create: `tests/testutil/database.go`, `tests/integration/test_environment_test.go`
-- Modify: Goravel bootstrap/config registration as generated
-- Test: `tests/integration/test_environment_test.go`
+**檔案：**
+- 建立：`config/database.go`、`config/cache.go`、`config/queue.go`、`config/session.go`
+- 建立：`tests/testutil/database.go`、`tests/integration/test_environment_test.go`
+- 修改：generated 的 Goravel bootstrap/config registration
+- Test：`tests/integration/test_environment_test.go`
 
-**Interfaces:**
-- Consumes: Compose database service environment variables from Task 2.
-- Produces: `testutil.OpenTestDatabase(t)` and configuration keys for `DB_*`, `CACHE_DRIVER`, `QUEUE_CONNECTION`, and `SESSION_DRIVER`.
+**介面：**
+- 輸入：任務 2 的 Compose database service environment variables。
+- 輸出：`testutil.OpenTestDatabase(t)`，以及 `DB_*`、`CACHE_DRIVER`、`QUEUE_CONNECTION` 與 `SESSION_DRIVER` 的 configuration keys。
 
-- [ ] **Step 1: Write the failing test isolation case**
+- [ ] **步驟 1：撰寫會失敗的 test isolation case**
 
-Add a test that reads the resolved test database name and refuses to run unless it differs from the development database name and ends in a test-specific suffix.
+加入一個 test，讀取解析後的 test database name，並在它與 development database name 相同或未以 test-specific suffix 結尾時拒絕執行。
 
-- [ ] **Step 2: Run the failing test**
+- [ ] **步驟 2：執行會失敗的 test**
 
-Run: `go test ./tests/integration -run TestDatabaseIsolation -v`
+執行：`go test ./tests/integration -run TestDatabaseIsolation -v`
 
-Expected: FAIL until test-specific configuration is wired.
+預期：test-specific configuration 尚未接通前會 FAIL。
 
-- [ ] **Step 3: Configure development and test database connections**
+- [ ] **步驟 3：設定 development 與 test database connections**
 
-Map `DB_*` and `DB_TEST_*` environment values into Goravel configuration. Default cache, queue, and session drivers to database-backed modes.
+將 `DB_*` 與 `DB_TEST_*` environment values 對應至 Goravel configuration。將 cache、queue 與 session drivers 預設為 database-backed modes。
 
-- [ ] **Step 4: Add test database helpers**
+- [ ] **步驟 4：加入 test database helpers**
 
-Implement `OpenTestDatabase(t testing.TB)` to use only the test connection, verify isolation, and provide a cleanup path that truncates test tables without touching development state.
+實作 `OpenTestDatabase(t testing.TB)`，只使用 test connection、驗證 isolation，並提供 cleanup path，以截斷 test tables 而不碰觸 development state。
 
-- [ ] **Step 5: Verify isolation**
+- [ ] **步驟 5：驗證 isolation**
 
-Run: `go test ./tests/integration -run TestDatabaseIsolation -v`
+執行：`go test ./tests/integration -run TestDatabaseIsolation -v`
 
-Expected: PASS; the test proves distinct database names.
+預期：PASS；test 證明 database names 不同。
 
-- [ ] **Step 6: Commit**
+- [ ] **步驟 6：Commit**
 
 ```bash
 git add config bootstrap tests/testutil tests/integration
 git commit -m "test(database): isolate integration environment"
 ```
 
-### Task 4: Prove MariaDB Compatibility and Idempotent Setup
+### 任務 4：證明 MariaDB Compatibility 與 Idempotent Setup
 
-**Files:**
-- Create: infrastructure compatibility migrations under `database/migrations/`
-- Create: repeatable seed registration under `database/seeders/`
-- Create: `tests/integration/mariadb_compatibility_test.go`
-- Test: `tests/integration/mariadb_compatibility_test.go`
+**檔案：**
+- 建立：`database/migrations/` 下的 infrastructure compatibility migrations
+- 建立：`database/seeders/` 下的 repeatable seed registration
+- 建立：`tests/integration/mariadb_compatibility_test.go`
+- Test：`tests/integration/mariadb_compatibility_test.go`
 
-**Interfaces:**
-- Consumes: `testutil.OpenTestDatabase(t)` from Task 3.
-- Produces: migration and seed commands for infrastructure schemas, with verified JSON, cache/queue/session, rollback, and uniqueness behavior.
+**介面：**
+- 輸入：任務 3 的 `testutil.OpenTestDatabase(t)`。
+- 輸出：infrastructure schemas 的 migration 與 seed commands，並驗證 JSON、cache/queue/session、rollback 與 uniqueness 行為。
 
-- [ ] **Step 1: Write failing compatibility tests**
+- [ ] **步驟 1：撰寫會失敗的 compatibility tests**
 
-Add separate tests named `TestMigrationsAreIdempotent`, `TestJSONRoundTrip`, `TestCacheQueueAndSessionTables`, `TestTransactionRollback`, and `TestUniqueConstraintError`. Each test must run against the real test MariaDB service.
+加入名為 `TestMigrationsAreIdempotent`、`TestJSONRoundTrip`、`TestCacheQueueAndSessionTables`、`TestTransactionRollback` 與 `TestUniqueConstraintError` 的獨立 tests。每個 test 都必須針對 real test MariaDB service 執行。
 
-- [ ] **Step 2: Run the tests to confirm failure**
+- [ ] **步驟 2：執行 tests 以確認失敗**
 
-Run: `go test ./tests/integration -run 'Test(Migration|JSON|Cache|Transaction|Unique)' -v`
+執行：`go test ./tests/integration -run 'Test(Migration|JSON|Cache|Transaction|Unique)' -v`
 
-Expected: FAIL because infrastructure migrations and schemas are not present.
+預期：因 infrastructure migrations 與 schemas 尚不存在而 FAIL。
 
-- [ ] **Step 3: Add minimal infrastructure migrations**
+- [ ] **步驟 3：加入最小 infrastructure migrations**
 
-Add only the schema required for cache, jobs, sessions, and a temporary JSON/uniqueness compatibility fixture. Do not add member, order, product, inventory, or other domain tables.
+只加入 cache、jobs、sessions 與 temporary JSON/uniqueness compatibility fixture 所需的 schema。不要加入 member、order、product、inventory 或其他 domain tables。
 
-- [ ] **Step 4: Add repeatable infrastructure seed logic**
+- [ ] **步驟 4：加入 repeatable infrastructure seed logic**
 
-Register the initial seed set as an executable no-op. Do not create fictitious business data; later proposals add their own idempotent seeders with stable natural keys.
+將 initial seed set 註冊為可執行的 no-op。不要建立虛構的 business data；後續 proposals 使用 stable natural keys 加入各自的 idempotent seeders。
 
-- [ ] **Step 5: Implement the minimal test fixtures**
+- [ ] **步驟 5：實作最小 test fixtures**
 
-Insert and query representative data through Goravel's MySQL driver. Use an actual transaction rollback and a unique constraint conflict.
+透過 Goravel 的 MySQL driver 插入並查詢 representative data。使用實際的 transaction rollback 與 unique constraint conflict。
 
-- [ ] **Step 6: Run compatibility tests**
+- [ ] **步驟 6：執行 compatibility tests**
 
-Run: `go test ./tests/integration -run 'Test(Migration|JSON|Cache|Transaction|Unique)' -v`
+執行：`go test ./tests/integration -run 'Test(Migration|JSON|Cache|Transaction|Unique)' -v`
 
-Expected: PASS against MariaDB 11.4.
+預期：針對 MariaDB 11.4 通過 PASS。
 
-- [ ] **Step 7: Verify repeated setup outside the test process**
+- [ ] **步驟 7：在 test process 外驗證重複 setup**
 
-Run migration and seed twice against a clean development database.
+針對 clean development database 執行 migration 與 seed 各兩次。
 
-Expected: all four commands exit zero and the second run creates no duplicate infrastructure rows.
+預期：四個 commands 都以零結束，且第二次執行不建立 duplicate infrastructure rows。
 
-- [ ] **Step 8: Commit**
+- [ ] **步驟 8：Commit**
 
 ```bash
 git add database tests/integration
 git commit -m "test(database): prove mariadb compatibility"
 ```
 
-### Task 5: Add Placeholder and Health Endpoints
+### 任務 5：加入 Placeholder 與 Health Endpoints
 
-**Files:**
-- Create: `app/http/controllers/home_controller.go`
-- Create: `app/http/controllers/health_controller.go`
-- Create: `app/services/health_service.go`
-- Create: `routes/web.go`
-- Create: `tests/feature/home_test.go`
-- Create: `tests/feature/health_test.go`
-- Test: `tests/feature/`
+**檔案：**
+- 建立：`app/http/controllers/home_controller.go`
+- 建立：`app/http/controllers/health_controller.go`
+- 建立：`app/services/health_service.go`
+- 建立：`routes/web.go`
+- 建立：`tests/feature/home_test.go`
+- 建立：`tests/feature/health_test.go`
+- Test：`tests/feature/`
 
-**Interfaces:**
-- Consumes: `testutil.OpenTestDatabase(t)` and Goravel route registration.
-- Produces: `GET /`, `GET /health`, and `HealthService.Check(ctx) error`.
+**介面：**
+- 輸入：`testutil.OpenTestDatabase(t)` 與 Goravel route registration。
+- 輸出：`GET /`、`GET /health` 與 `HealthService.Check(ctx) error`。
 
-- [ ] **Step 1: Write the failing root test**
+- [ ] **步驟 1：撰寫會失敗的 root test**
 
-Assert `GET /` returns HTTP 200, HTML content type, and ShopYou placeholder copy.
+驗證 `GET /` 回傳 HTTP 200、HTML content type 與 ShopYou placeholder copy。
 
-- [ ] **Step 2: Write the failing healthy database test**
+- [ ] **步驟 2：撰寫會失敗的 healthy database test**
 
-Assert `GET /health` returns HTTP 200 and a JSON body with `status` and `database` both equal to `ok`.
+驗證 `GET /health` 回傳 HTTP 200，JSON body 的 `status` 與 `database` 均等於 `ok`。
 
-- [ ] **Step 3: Write the failing unavailable database test**
+- [ ] **步驟 3：撰寫會失敗的 unavailable database test**
 
-Inject a health service whose database check returns an error. Assert HTTP 503, `status` equal to `unhealthy`, `database` equal to `error`, and that the secret error text is absent.
+注入 database check 會回傳 error 的 health service。驗證 HTTP 503、`status` 等於 `unhealthy`、`database` 等於 `error`，且 secret error text 不出現。
 
-- [ ] **Step 4: Run the feature tests to confirm failure**
+- [ ] **步驟 4：執行 feature tests 以確認失敗**
 
-Run: `go test ./tests/feature -run 'Test(Home|Health)' -v`
+執行：`go test ./tests/feature -run 'Test(Home|Health)' -v`
 
-Expected: FAIL because routes, controllers, and services are not implemented.
+預期：因 routes、controllers 與 services 尚未實作而 FAIL。
 
-- [ ] **Step 5: Implement the health contract**
+- [ ] **步驟 5：實作 health contract**
 
-Add `HealthService.Check(ctx context.Context) error`, pinging only the configured application database. Expose no query or connection details.
+加入 `HealthService.Check(ctx context.Context) error`，只 ping 已設定的 application database。不揭露任何 query 或 connection details。
 
-- [ ] **Step 6: Implement routes and controllers**
+- [ ] **步驟 6：實作 routes 與 controllers**
 
-Register `/` and `/health`; render a minimal HTML placeholder for `/`; map health success and failure to the exact JSON contract.
+註冊 `/` 與 `/health`；為 `/` render 最小型 HTML placeholder；將 health success 與 failure 對應至確切的 JSON contract。
 
-- [ ] **Step 7: Run feature tests**
+- [ ] **步驟 7：執行 feature tests**
 
-Run: `go test ./tests/feature -v`
+執行：`go test ./tests/feature -v`
 
-Expected: PASS with all three response cases.
+預期：三種 response cases 全部通過 PASS。
 
-- [ ] **Step 8: Commit**
+- [ ] **步驟 8：Commit**
 
 ```bash
 git add app routes tests/feature
 git commit -m "feat(foundation): add health and placeholder endpoints"
 ```
 
-### Task 6: Add the Make Command Contract
+### 任務 6：加入 Make Command Contract
 
-**Files:**
-- Create: `Makefile`
-- Test: Make target inspection or integration shell test
-- Modify: `README.md`
+**檔案：**
+- 建立：`Makefile`
+- Test：Make target inspection 或 integration shell test
+- 修改：`README.md`
 
-**Interfaces:**
-- Consumes: Compose services, application commands, and tests from Tasks 1-5.
-- Produces: the approved target names and consistent exit statuses.
+**介面：**
+- 輸入：任務 1-5 的 Compose services、application commands 與 tests。
+- 輸出：已核准的 target names 與一致的 exit statuses。
 
-- [ ] **Step 1: Write the failing command-contract test**
+- [ ] **步驟 1：撰寫會失敗的 command-contract test**
 
-Assert the Makefile defines `up`, `down`, `restart`, `logs`, `migrate`, `seed`, `test`, `lint`, `fmt`, `shell`, and `reset`; assert `reset` is the only target with a destructive confirmation.
+驗證 Makefile 定義 `up`、`down`、`restart`、`logs`、`migrate`、`seed`、`test`、`lint`、`fmt`、`shell` 與 `reset`；並驗證 `reset` 是唯一具有 destructive confirmation 的 target。
 
-- [ ] **Step 2: Run the contract test**
+- [ ] **步驟 2：執行 contract test**
 
-Run: `go test ./tests/infrastructure -run TestMakeTargets -v`
+執行：`go test ./tests/infrastructure -run TestMakeTargets -v`
 
-Expected: FAIL because `Makefile` does not exist.
+預期：因 `Makefile` 不存在而 FAIL。
 
-- [ ] **Step 3: Implement non-destructive Make targets**
+- [ ] **步驟 3：實作 non-destructive Make targets**
 
-Use Docker Compose for application commands and set each target to propagate failures. `fmt` must run `gofmt`; `lint` must invoke the pinned lint command.
+使用 Docker Compose 執行 application commands，並讓每個 target 傳遞 failures。`fmt` 必須執行 `gofmt`；`lint` 必須呼叫固定版本的 lint command。
 
-- [ ] **Step 4: Implement reset safely**
+- [ ] **步驟 4：安全地實作 reset**
 
-Require a literal confirmation token or interactive confirmation before removing development volumes. Do not allow a plain `make reset` to delete data silently.
+移除 development volumes 前，要求 literal confirmation token 或 interactive confirmation。不得允許單純的 `make reset` 在沒有提示的情況下刪除資料。
 
-- [ ] **Step 5: Verify commands**
+- [ ] **步驟 5：驗證 commands**
 
-Run:
+執行：
 
 ```bash
 make up
@@ -374,48 +376,48 @@ make logs
 make down
 ```
 
-Expected: each command exits zero in sequence and the application remains reachable after startup.
+預期：每個 command 依序以零結束，且 application 在啟動後仍可連線。
 
-- [ ] **Step 6: Commit**
+- [ ] **步驟 6：Commit**
 
 ```bash
 git add Makefile README.md tests/infrastructure
 git commit -m "chore(dev): standardize project commands"
 ```
 
-### Task 7: Pin Formatting, Linting, and CI
+### 任務 7：固定 Formatting、Linting 與 CI
 
-**Files:**
-- Create: `.golangci.yml`
-- Create: `.github/workflows/ci.yml`
-- Modify: `Dockerfile`, `Makefile`
-- Test: lint/version assertion in `tests/infrastructure`
+**檔案：**
+- 建立：`.golangci.yml`
+- 建立：`.github/workflows/ci.yml`
+- 修改：`Dockerfile`、`Makefile`
+- Test：`tests/infrastructure` 中的 lint/version assertion
 
-**Interfaces:**
-- Consumes: working test command from Task 6.
-- Produces: local and CI commands that use identical Go and golangci-lint versions.
+**介面：**
+- 輸入：任務 6 可運作的 test command。
+- 輸出：使用相同 Go 與 golangci-lint versions 的 local 與 CI commands。
 
-- [ ] **Step 1: Write the failing version-pinning test**
+- [ ] **步驟 1：撰寫會失敗的 version-pinning test**
 
-Assert `.golangci.yml`, Dockerfile, Makefile, and CI all reference the approved exact versions and that CI contains no deploy job.
+驗證 `.golangci.yml`、Dockerfile、Makefile 與 CI 都參照已核准的確切 versions，且 CI 不包含 deploy job。
 
-- [ ] **Step 2: Run the pinning test**
+- [ ] **步驟 2：執行 pinning test**
 
-Run: `go test ./tests/infrastructure -run TestToolchainPins -v`
+執行：`go test ./tests/infrastructure -run TestToolchainPins -v`
 
-Expected: FAIL until pinning files are added.
+預期：pinning files 加入前會 FAIL。
 
-- [ ] **Step 3: Configure gofmt and golangci-lint**
+- [ ] **步驟 3：設定 gofmt 與 golangci-lint**
 
-Add `.golangci.yml` suitable for Goravel Go code. Make the local lint target install or invoke exactly `golangci-lint v2.16.0`.
+加入適用於 Goravel Go code 的 `.golangci.yml`。讓 local lint target 確切安裝或呼叫 `golangci-lint v2.16.0`。
 
-- [ ] **Step 4: Add verification-only CI**
+- [ ] **步驟 4：加入僅 verification 的 CI**
 
-Run dependency restore, formatting check, `go test ./...`, and golangci-lint on pull requests and relevant branch pushes. Do not add registry, Cloud Run, or migration deployment jobs.
+在 pull requests 與相關 branch pushes 上執行 dependency restore、formatting check、`go test ./...` 與 golangci-lint。不要加入 registry、Cloud Run 或 migration deployment jobs。
 
-- [ ] **Step 5: Verify locally**
+- [ ] **步驟 5：在 local 驗證**
 
-Run:
+執行：
 
 ```bash
 make fmt
@@ -423,97 +425,97 @@ make test
 make lint
 ```
 
-Expected: formatting produces no uncommitted diff; tests and lint pass.
+預期：formatting 不產生 uncommitted diff；tests 與 lint 通過。
 
-- [ ] **Step 6: Commit**
+- [ ] **步驟 6：Commit**
 
 ```bash
 git add .golangci.yml .github/workflows Dockerfile Makefile tests/infrastructure
 git commit -m "ci: add pinned verification pipeline"
 ```
 
-### Task 8: Add OpenSpec and AI Development Configuration
+### 任務 8：加入 OpenSpec 與 AI Development Configuration
 
-**Files:**
-- Create: `openspec/specs/.gitkeep`
-- Create: `AGENTS.md`
-- Create: `.github/muse-instructions.md`
-- Create: `.github/instructions/{go,migrations,templates,openspec}.instructions.md`
-- Create: workflow prompt files under `.github/prompts/`
-- Create: `.github/skills/goravel-development/SKILL.md`
-- Create: `.vscode/settings.json`, `.vscode/extensions.json`, `.vscode/tasks.json`, `.vscode/launch.json`, `.vscode/mcp.json`
-- Test: repository policy checks
+**檔案：**
+- 建立：`openspec/specs/.gitkeep`
+- 建立：`AGENTS.md`
+- 建立：`.github/muse-instructions.md`
+- 建立：`.github/instructions/{go,migrations,templates,openspec}.instructions.md`
+- 建立：`.github/prompts/` 下的 workflow prompt files
+- 建立：`.github/skills/goravel-development/SKILL.md`
+- 建立：`.vscode/settings.json`、`.vscode/extensions.json`、`.vscode/tasks.json`、`.vscode/launch.json`、`.vscode/mcp.json`
+- Test：repository policy checks
 
-**Interfaces:**
-- Consumes: the final README policies and OpenSpec proposal.
-- Produces: one-source project instructions for humans and AI tools, with no secret or production permissions.
+**介面：**
+- 輸入：final README policies 與 OpenSpec proposal。
+- 輸出：供 humans 與 AI tools 使用的 single-source project instructions，不包含 secret 或 production permissions。
 
-- [ ] **Step 1: Write failing policy checks**
+- [ ] **步驟 1：撰寫會失敗的 policy checks**
 
-Add tests that assert `AGENTS.md` points to README/OpenSpec rules, Copilot guidance links to `AGENTS.md`, `.vscode/settings.json` enables agent instructions, MCP examples do not contain obvious tokens, and OpenSpec directories exist.
+加入 tests，驗證 `AGENTS.md` 指向 README/OpenSpec rules、Copilot guidance 連結至 `AGENTS.md`、`.vscode/settings.json` 啟用 agent instructions、MCP examples 不包含明顯的 tokens，且 OpenSpec directories 存在。
 
-- [ ] **Step 2: Run the policy checks**
+- [ ] **步驟 2：執行 policy checks**
 
-Run: `go test ./tests/infrastructure -run TestAIConfiguration -v`
+執行：`go test ./tests/infrastructure -run TestAIConfiguration -v`
 
-Expected: FAIL until shared configuration files exist.
+預期：shared configuration files 存在前會 FAIL。
 
-- [ ] **Step 3: Add the single source of truth**
+- [ ] **步驟 3：加入 single source of truth**
 
-Write `AGENTS.md` with project overview, exact stack, architecture, Make commands, OpenSpec workflow, commit/branch policy, scope exclusions, and human-only actions.
+撰寫 `AGENTS.md`，包含 project overview、確切 stack、architecture、Make commands、OpenSpec workflow、commit/branch policy、scope exclusions 與 human-only actions。
 
-- [ ] **Step 4: Add Copilot path-specific guidance**
+- [ ] **步驟 4：加入 Copilot path-specific guidance**
 
-Add the Copilot entry file, path instructions, reusable workflow prompts, and the shared Goravel skill. Avoid duplicating the full `AGENTS.md` content.
+加入 Copilot entry file、path instructions、reusable workflow prompts 與 shared Goravel skill。避免重複完整的 `AGENTS.md` 內容。
 
-- [ ] **Step 5: Add VS Code configuration**
+- [ ] **步驟 5：加入 VS Code configuration**
 
-Configure formatting, Go tooling, recommended extensions, common tasks, debugging, and environment-referenced local MCP examples. Default database MCP to read-only access.
+設定 formatting、Go tooling、recommended extensions、common tasks、debugging 與以 environment references 表示的 local MCP examples。將 database MCP 預設為 read-only access。
 
-- [ ] **Step 6: Run policy checks and a secret scan**
+- [ ] **步驟 6：執行 policy checks 與 secret scan**
 
-Run:
+執行：
 
 ```bash
 go test ./tests/infrastructure -run TestAIConfiguration -v
 git grep -nE 'BEGIN (RSA|OPENSSH)|(?i)(api[_-]?key|secret)[[:space:]]*[:=][[:space:]]*[^$[:space:]]+' -- ':!README.md'
 ```
 
-Expected: policy tests pass and the secret scan reports no matches.
+預期：policy tests 通過，且 secret scan 未回報任何 matches。
 
-- [ ] **Step 7: Commit**
+- [ ] **步驟 7：Commit**
 
 ```bash
 git add AGENTS.md .github .vscode openspec/specs tests/infrastructure
 git commit -m "docs(ai): configure openspec and copilot workflow"
 ```
 
-### Task 9: Document and Verify the Fresh-Clone Experience
+### 任務 9：記錄並驗證 Fresh-Clone Experience
 
-**Files:**
-- Modify: `README.md`
-- Modify: `openspec/changes/init-goravel-project/tasks.md`
-- Test: clean environment manual/automated acceptance script
+**檔案：**
+- 修改：`README.md`
+- 修改：`openspec/changes/init-goravel-project/tasks.md`
+- Test：clean environment manual/automated acceptance script
 
-**Interfaces:**
-- Consumes: every previous task.
-- Produces: a proven Quick Start and completed first-stage acceptance evidence.
+**介面：**
+- 輸入：前述所有 tasks。
+- 輸出：已證明的 Quick Start，以及完整的 first-stage acceptance evidence。
 
-- [ ] **Step 1: Write the Quick Start from the actual commands**
+- [ ] **步驟 1：依照實際 commands 撰寫 Quick Start**
 
-Document prerequisites, `.env` creation, `make up`, health verification, migration, seed, test, lint, logs, shutdown, and the explicit reset warning. Do not document commands that have not been proven.
+記錄 prerequisites、`.env` creation、`make up`、health verification、migration、seed、test、lint、logs、shutdown 與明確的 reset warning。不要記錄尚未證明的 commands。
 
-- [ ] **Step 2: Add troubleshooting for the likely infrastructure failures**
+- [ ] **步驟 2：加入可能 infrastructure failures 的 troubleshooting**
 
-Cover port conflicts, stale volumes, unavailable Docker, failed test database health, and MariaDB compatibility-test failure. State that Redis must not be added as a workaround.
+涵蓋 port conflicts、stale volumes、unavailable Docker、failed test database health 與 MariaDB compatibility-test failure。說明不得將加入 Redis 作為 workaround。
 
-- [ ] **Step 3: Record first-run acceptance**
+- [ ] **步驟 3：記錄 first-run acceptance**
 
-From a clean clone or fresh worktree, time the documented startup and record the elapsed time in the verification notes or task update.
+從 clean clone 或 fresh worktree 計時已記錄的 startup，並在 verification notes 或 task update 中記錄 elapsed time。
 
-- [ ] **Step 4: Run the complete acceptance sequence**
+- [ ] **步驟 4：執行完整 acceptance sequence**
 
-Run:
+執行：
 
 ```bash
 make up
@@ -527,36 +529,36 @@ make lint
 make down
 ```
 
-Expected: all commands pass, `/health` returns HTTP 200, repeated setup does not fail, and startup completes within 10 minutes.
+預期：所有 commands 通過、`/health` 回傳 HTTP 200、repeated setup 不失敗，且 startup 在 10 分鐘內完成。
 
-- [ ] **Step 5: Audit exclusions**
+- [ ] **步驟 5：Audit exclusions**
 
-Run searches for Redis, Cloud Run deployment, production credentials, and business-domain migrations.
+搜尋 Redis、Cloud Run deployment、production credentials 與 business-domain migrations。
 
-Expected: no prohibited infrastructure or feature is present; only approved documentation placeholders may mention future work.
+預期：不存在禁止的 infrastructure 或 feature；只有已核准的 documentation placeholders 可以提及 future work。
 
-- [ ] **Step 6: Update OpenSpec and task status**
+- [ ] **步驟 6：更新 OpenSpec 與 task status**
 
-Mark every completed task in the proposal, ensure the acceptance spec matches tested behavior, and record any variance as a follow-up proposal rather than changing requirements silently.
+在 proposal 中標記每個已完成的 task，確保 acceptance spec 符合 tested behavior，並將任何 variance 記錄為 follow-up proposal，而不是悄悄變更 requirements。
 
-- [ ] **Step 7: Commit**
+- [ ] **步驟 7：Commit**
 
 ```bash
 git add README.md openspec/changes/init-goravel-project/tasks.md
 git commit -m "docs(foundation): document verified quick start"
 ```
 
-## Final Verification Gate
+## 最終驗證 Gate
 
-Before requesting review:
+在要求 review 前：
 
-- [ ] Run `make test`.
-- [ ] Run `make lint`.
-- [ ] Run `docker compose config`.
-- [ ] Run migrations and seeds twice.
-- [ ] Verify `/health` returns HTTP 200 with the database healthy.
-- [ ] Stop the database and verify `/health` returns HTTP 503 with no secret details.
-- [ ] Run the secret scan.
-- [ ] Confirm no Redis, business table, auth flow, AdminLTE, theme, external integration, or Cloud Run deployment exists.
-- [ ] Review the complete diff against the OpenSpec acceptance criteria.
+- [ ] 執行 `make test`。
+- [ ] 執行 `make lint`。
+- [ ] 執行 `docker compose config`。
+- [ ] 執行 migrations 與 seeds 各兩次。
+- [ ] 驗證 `/health` 在 database healthy 時回傳 HTTP 200。
+- [ ] 停止 database，並驗證 `/health` 回傳 HTTP 503 且沒有 secret details。
+- [ ] 執行 secret scan。
+- [ ] 確認不存在 Redis、business table、auth flow、AdminLTE、theme、external integration 或 Cloud Run deployment。
+- [ ] 依照 OpenSpec acceptance criteria review 完整 diff。
 

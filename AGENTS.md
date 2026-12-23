@@ -1,65 +1,67 @@
-# ShopYou Development Guide
+# ShopYou 開發指南
 
-## Source of Truth
+> **語言註記：** 本文件以及相關 AI 指引、OpenSpec、superpowers 工作紀錄皆以繁體中文撰寫。技術術語、版本編號、命令、API 與檔案路徑保留原文。
 
-- Product, architecture, security, tenant, and data rules: [README.md](README.md).
-- Active implementation proposal and verification requirements: `openspec/changes/init-goravel-project/`.
-- Repository-wide AI workflow: this file. More specific `.github/instructions/` files apply only to matching paths.
+## 真實來源
 
-When a request conflicts with README or OpenSpec, stop and reconcile it before changing code.
+- 產品、架構、安全性、多租戶與資料規則：[README.md](README.md)。
+- 目前實作提案與驗證需求：`openspec/changes/init-goravel-project/`。
+- 儲存庫層級的 AI 工作流程：本文件。較特定的 `.github/instructions/` 文件只適用於其符合的路徑。
 
-## Foundation
+當要求與 README 或 OpenSpec 衝突時，必須先停止並釐清，再修改程式碼。
 
-- Goravel v1.18.1 with the Go toolchain defined by the pinned `golang:1.26.12` Docker image.
-- MariaDB 11.4 is the default local and initial production backend.
-- `DB_CONNECTION=mariadb` is the default. `cloud_sql_mysql` is reserved through environment configuration and is not enabled until a separate integration and migration proposal passes.
-- Database cache, queue, and session state use MariaDB-compatible storage; Redis is forbidden.
-- Database foreign key constraints are forbidden.
-- First-phase scope contains no authentication, business migrations, AdminLTE, storefront theme, external service integration, or Cloud Run deployment.
+## 基礎設定
 
-## Docker-Only Commands
+- Goravel v1.18.1，Go 工具鏈由固定版本的 `golang:1.26.12` Docker image 定義。
+- MariaDB 11.4 是預設的本機與初始正式環境後端。
+- `DB_CONNECTION=mariadb` 為預設值。`cloud_sql_mysql` 僅透過環境設定預留，直到獨立的整合與移轉提案通過前都不得啟用。
+- 資料庫 cache、queue 與 session 狀態使用相容 MariaDB 的儲存方式；禁止使用 Redis。
+- 禁止資料庫外鍵約束。
+- 第一階段範圍不包含 authentication、商業領域 migrations、AdminLTE、storefront theme、外部服務整合或 Cloud Run 部署。
 
-Run project operations through `make`; do not use host-native Go or MariaDB:
+## 僅限 Docker 的命令
 
-- `make up`, `make down`, `make restart`, `make logs`
-- `make migrate`, `make seed`
-- `make test`, `make fmt`, `make lint`
+所有專案操作都必須透過 `make` 執行；不得直接在主機執行 Go 或 MariaDB：
+
+- `make up`、`make down`、`make restart`、`make logs`
+- `make migrate`、`make seed`
+- `make test`、`make fmt`、`make lint`
 - `make shell`
-- `make reset CONFIRM_RESET=reset-all-data` is the only destructive workflow and requires the literal token.
+- `make reset CONFIRM_RESET=reset-all-data` 是唯一會清除資料的流程，且必須提供原樣 token。
 
-## Architecture
+## 架構
 
-- HTTP handlers live in `app/http/controllers/`.
-- Application behavior lives in `app/services/`.
-- Environment-backed application configuration lives in `config/`.
-- Routes are registered in `routes/`.
-- Database migrations and seeders live in `database/`.
-- Feature, integration, and infrastructure tests live under `tests/`.
+- HTTP handlers 位於 `app/http/controllers/`。
+- 應用程式行為位於 `app/services/`。
+- 由環境變數驅動的應用程式設定位於 `config/`。
+- routes 在 `routes/` 註冊。
+- 資料庫 migrations 與 seeders 位於 `database/`。
+- feature、integration 與 infrastructure tests 位於 `tests/`。
 
-Keep endpoints small. Never expose database queries, connection strings, credentials, or underlying health errors in responses or logs.
+endpoint 必須保持精簡。不得在回應或日誌中揭露資料庫查詢、連線字串、credentials 或底層健康檢查錯誤。
 
-## Testing and Quality
+## 測試與品質
 
-- Use test-driven development: write and observe the focused failing test before implementation.
-- Test MariaDB behavior through the real `mariadb-test` service; never use the development database for tests.
-- Keep tests deterministic and clean up only test-database state.
-- Run `make fmt`, `make test`, and `make lint` before completion.
-- Preserve pinned versions in `Dockerfile`, `Makefile`, `.golangci.yml`, and CI.
+- 採用測試驅動開發：實作前先撰寫聚焦測試並觀察其失敗。
+- 透過真實的 `mariadb-test` service 測試 MariaDB 行為；測試不得使用開發資料庫。
+- 測試必須具決定性，且只能清理測試資料庫狀態。
+- 完成前必須執行 `make fmt`、`make test` 與 `make lint`。
+- 保留 `Dockerfile`、`Makefile`、`.golangci.yml` 與 CI 中的固定版本。
 
-## OpenSpec Workflow
+## OpenSpec 工作流程
 
-- Use OpenSpec for new behavior and large architecture or data changes.
-- Keep an active proposal, design, delta specification, and tasks before implementation.
-- A proposal that changes tenancy, production database providers, deployment, or data movement requires explicit human approval and a documented rollback plan.
-- Small documentation-only or configuration-only corrections may use the lightweight correction workflow when they do not change accepted behavior.
+- 新功能及大型架構或資料變更必須使用 OpenSpec。
+- 實作前必須保有有效的 proposal、design、delta specification 與 tasks。
+- 若提案會變更多租戶、正式環境資料庫供應商、部署或資料搬移，必須取得明確的人工作業核准，並記錄 rollback plan。
+- 不變更已接受行為的文件或設定小幅修正，可以使用輕量修正流程。
 
-## Git Policy
+## Git 政策
 
-- Work on a feature branch, never directly on `main`.
-- Use focused commits after the relevant verification passes.
-- Do not rewrite shared history, amend without permission, or push/merge automatically.
-- Commit real behavior and documentation; never commit `.env`, tokens, credentials, production data, or personal information.
+- 必須在 feature branch 工作，不得直接修改 `main`。
+- 相關驗證通過後才進行聚焦提交。
+- 未經許可不得改寫共享歷史、amend、push 或 merge。
+- 只提交真實行為與文件；不得提交 `.env`、token、credentials、正式環境資料或個人資訊。
 
-## Human-Only Actions
+## 僅限人工作業
 
-Ask for human approval before production migrations, production Cloud SQL switching, destructive data cleanup, secret rotation, publishing, pushing shared branches, merging, or deployment.
+在正式環境 migration、正式環境切換 Cloud SQL、破壞性資料清理、secret rotation、發布、push 共享 branch、merge 或部署前，必須取得人工作業核准。
